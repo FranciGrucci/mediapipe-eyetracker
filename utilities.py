@@ -1,6 +1,14 @@
 import numpy as np
 from mediapipe.framework.formats import landmark_pb2
 import cv2
+import os
+import mediapipe as mp
+import time
+from tqdm import tqdm
+import yaml
+from mediapipe.tasks.python import vision
+from const import *
+from mediapipe.tasks import python
 
 
 def get_pupils_landmark_from_iris(left_iris_landmark, left_iris_center, right_iris_landmark, right_iris_center, pupil_scale_factor):
@@ -158,3 +166,89 @@ def show_image(image, window_name, color_conversion):
         cv2.imshow(window_name, image)
     cv2.waitKey(0)
     cv2.destroyAllWindows()
+
+
+def write_list(elem_list, dest_folder, file_name):
+    """Aux function for writing all the bounding boxes (in elem_list) for an image in a .txt file. The .txt file will have a row for each class.
+
+    Args:
+        elem_list (List): List of list of bounding boxes parameters.
+        dest_folder (str): path where we want to save the .txt.
+        file_name (str): Name we want to give to the .txt
+    """
+    with open(os.path.join(dest_folder, file_name + ".txt"), "a") as file:
+
+        # Add class ID based on line index
+        for class_id, bbox_params in enumerate(elem_list):
+            line = f"{class_id} " + " ".join(map(str, bbox_params))
+            file.write(line + "\n")
+
+
+def write_dataset_yaml(src_folder, class_names, output_filename="data.yaml"):
+    """Create yaml file of the dataset for YoLo
+
+    Args:
+        src_folder (str): Path to dataset folder
+        class_names (List): Class list
+        output_filename (str, optional): file output name. Defaults to "data.yaml".
+    """
+    # Definizione delle sottocartelle per train, val e test (se esiste)
+    train_path = os.path.join(src_folder, "images/train")
+    val_path = os.path.join(src_folder, "images/val")
+    test_path = os.path.join(src_folder, "images/test")  # Opzionale
+
+    # Creazione del dizionario per il file YAML
+    data = {
+        "path": src_folder,
+        "train": train_path if os.path.exists(train_path) else None,
+        "val": val_path if os.path.exists(val_path) else None,
+        "test": test_path if os.path.exists(test_path) else None,
+        "nc": len(class_names),
+        "names": class_names
+    }
+
+    # Rimuove chiavi con valore None
+    data = {k: v for k, v in data.items() if v is not None}
+
+    # Scrittura del file YAML
+    yaml_path = os.path.join(src_folder, output_filename)
+    with open(yaml_path, "w") as f:
+        yaml.dump(data, f, default_flow_style=False)
+
+    print(f"File YAML salvato in: {yaml_path}")
+
+
+def automatic_labelling(path,):
+    images_path = os.path.join(path, "images")
+    base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+    options = vision.FaceLandmarkerOptions(base_options=base_options,
+                                           output_face_blendshapes=True,
+                                           output_facial_transformation_matrixes=True,
+                                           num_faces=1)
+    detector = vision.FaceLandmarker.create_from_options(options)
+
+    for set_ in os.listdir(images_path):
+        print(set_)
+        time.sleep(3)
+        for persona in tqdm(os.listdir(os.path.join(images_path, set_))):
+
+            
+            image = mp.Image.create_from_file(
+                os.path.join(images_path, set_, persona))
+            detection_result = detector.detect(image)
+            eye_landmark = get_eye_landmarks(
+                image.numpy_view(), detection_result, PUPIL_SCALE_FACTOR)
+            # frame = cv2.flip(frame, 1)
+            #rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            if detection_result:
+                yolo_labels = generate_yolo_labels(
+                eye_landmark, image.numpy_view().shape)
+
+                save_yolo_labels_to_file(yolo_labels, os.path.join(path, "labels",set_,persona.split(".")[0]+".txt"))
+            else:
+                # Deletes the image if no face landmarks are found
+                os.remove(os.path.join(images_path, set_, persona))
+                print(f"Deleted: {os.path.join(images_path,set_,persona)}")
+
+    write_dataset_yaml(path+"/", ["l_iris","l_pupil","r_iris","r_pupil"])
+    print("YAML CREATED")
