@@ -46,6 +46,9 @@ def draw_iris_pupils_and_centers_landmarks_on_image(rgb_image, detection_result,
         rgb_image (numpy Array): Input image as image.numpy_view()
         detection_result: Detection result obtained as detection_result = detector.detect(image) from mediapipe
         pupil_scale_factor (int): Iris landmarks scale factor
+    Example:
+     annotated_image1 = draw_iris_pupils_and_centers_landmarks_on_image(image.numpy_view(), detection_result,PUPIL_SCALE_FACTOR)
+
     """
     face_landmarks_list = detection_result.face_landmarks
     annotated_image = np.copy(rgb_image)
@@ -111,3 +114,53 @@ def draw_iris_pupils_and_centers_landmarks_on_image(rgb_image, detection_result,
                 # Draw iris boundary landmarks (green dots)
                 cv2.circle(annotated_image, (x, y), 2, (0, 255, 0), -1)
     return annotated_image
+
+def draw_iris_pupils_bounding_boxes(image_path, txt_path, class_names=None, color=(0, 255, 0), thickness=1):
+    """
+    Draws YOLO-format bounding boxes on an image.
+
+    Parameters:
+        image_path (str): Path to the input image.
+        txt_path (str): Path to the YOLO annotations .txt file.
+        class_names (list[str], optional): List of class names indexed by class_id.
+        color (tuple): Bounding box color in BGR.
+        thickness (int): Thickness of bounding box lines.
+
+    Returns:
+        image (np.ndarray): Image with bounding boxes drawn.
+    """
+    image = cv2.imread(image_path)
+    if image is None:
+        raise FileNotFoundError(f"Image not found: {image_path}")
+
+    height, width = image.shape[:2]
+    i = 0
+    with open(txt_path, 'r') as file:
+        for line in file:
+            parts = line.strip().split()
+            if len(parts) != 5:
+                continue  # Skip malformed lines
+
+            class_id, x_center, y_center, w, h = map(float, parts)
+
+            # Convert normalized coordinates to pixel values
+            x_center *= width
+            y_center *= height
+            w *= width
+            h *= height
+
+            x1 = int(x_center - w / 2)
+            y1 = int(y_center - h / 2)
+            x2 = int(x_center + w / 2)
+            y2 = int(y_center + h / 2)
+
+            # Draw the rectangle
+            cv2.rectangle(image, (x1, y1), (x2, y2), color, thickness)
+
+            # Optionally draw the class name
+            if class_names:
+                class_name = class_names[int(class_id)]
+                cv2.putText(image, class_name, (x1, y1 - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+
+    return image
