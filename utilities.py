@@ -118,7 +118,7 @@ def get_eye_landmarks(rgb_image, detection_result, pupil_scale_factor):
     return res
 
 
-def convert_points_to_yolo_bbox(points, image_width, image_height, class_id):
+def convert_points_to_yolo_bbox(points, image_width, image_height, square_bbox=False):
     x_coords = [p[0] for p in points]
     y_coords = [p[1] for p in points]
     x_min = min(x_coords)
@@ -129,11 +129,16 @@ def convert_points_to_yolo_bbox(points, image_width, image_height, class_id):
     y_center = ((y_min + y_max) / 2) / image_height
     width = (x_max - x_min) / image_width
     height = (y_max - y_min) / image_height
-    side = max(width, height)
-    return x_center, y_center, side, side
+    if square_bbox:
+        side = max(width, height)
+        return x_center, y_center, side, side
+    else:
+
+        return x_center, y_center, width, height
 
 
-def generate_yolo_labels(eye_landmark_dict, image_shape):
+
+def generate_yolo_labels(eye_landmark_dict, image_shape,square_bbox = False):
     image_height, image_width, _ = image_shape
     yolo_labels = []
 
@@ -149,7 +154,7 @@ def generate_yolo_labels(eye_landmark_dict, image_shape):
             continue
         class_id = class_mapping[key]
         bbox = convert_points_to_yolo_bbox(
-            points, image_width, image_height, class_id)
+            points, image_width, image_height,square_bbox)
         yolo_labels.append(
             f"{class_id} {' '.join([str(round(v, 6)) for v in bbox])}")
     return yolo_labels
@@ -222,7 +227,19 @@ def write_dataset_yaml(src_folder, class_names, output_filename="data.yaml"):
     print(f"File YAML salvato in: {yaml_path}")
 
 
-def create_sample(images_path, output_path, set, persona, detector):
+def create_sample(images_path, output_path, set, persona, detector,square_bbox=False):
+    """
+    Create yaml file of the dataset for YoLo
+
+    Args:
+        images_path (str): Path to images folder
+        output_path (str): .txt with labels destination
+        set (str): sample belonging set {train,val,test} 
+        persona (str): sample_id of the image
+        detector: Mediapipe detector
+    Returns:
+        bool: True if detection is successfull, False otherwise.
+    """
     image = mp.Image.create_from_file(os.path.join(images_path, set, persona))
     detection_result = detector.detect(image)
     eye_landmark = get_eye_landmarks(
@@ -230,7 +247,7 @@ def create_sample(images_path, output_path, set, persona, detector):
 
     if detection_result:
         yolo_labels = generate_yolo_labels(
-            eye_landmark, image.numpy_view().shape)
+            eye_landmark, image.numpy_view().shape,square_bbox)
 
         save_yolo_labels_to_file(yolo_labels, output_path)
         return True
@@ -238,7 +255,13 @@ def create_sample(images_path, output_path, set, persona, detector):
         return False
 
 
-def automatic_labelling(path,):
+def automatic_labelling(path,square_bbox=False):
+    """Automatically label the dataset. Detect the eyes with mediapipe and creates bounding boxes in YOLO format
+
+    Args:
+        path (str): path to dataset
+        square_bbox (bool): Ensure square bounding boxes if True. Note: squares are built by taking the maximum between width and height as side length.
+    """
     images_path = os.path.join(path, "images")
     
     os.makedirs(os.path.join(path, "labels"), exist_ok=True)
@@ -259,7 +282,7 @@ def automatic_labelling(path,):
         for persona in tqdm(os.listdir(os.path.join(images_path, set_))):
             output_path = os.path.join(
                 path, "labels", set_, persona.split(".")[0]+".txt")
-            success = create_sample(images_path, output_path, set_, persona, detector)
+            success = create_sample(images_path, output_path, set_, persona, detector,square_bbox)
 
             if not success:
                 # Deletes the image if no face landmarks are found

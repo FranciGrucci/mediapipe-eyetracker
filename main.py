@@ -49,7 +49,7 @@ def main():
             dest_path = os.path.join(DEST_PATH, args.sample_id + ".txt")
 
             utilities.create_sample(images_path, dest_path,
-                                    args.set, args.sample_id+".jpg", detector)
+                                    args.set, args.sample_id+".jpg", detector,SQUARE_BBOX)
 
             image = draw_iris_pupils_bounding_boxes(image_path,
                                                     dest_path)
@@ -60,7 +60,7 @@ def main():
     
     else:
 
-        utilities.automatic_labelling(DATASET_PATH)
+        utilities.automatic_labelling(DATASET_PATH,SQUARE_BBOX)
 
 
 if __name__ == "__main__":

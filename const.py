@@ -1,6 +1,7 @@
 import os
 
 PUPIL_SCALE_FACTOR = 2
+SQUARE_BBOX = True
 
 PATH = os.path.dirname(os.path.abspath(__file__))
 
