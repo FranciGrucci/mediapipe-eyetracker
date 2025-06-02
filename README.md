@@ -15,22 +15,26 @@ A Python tool for dataset visualization and automatic labeling with cross-platfo
 
 ## Quick Start
 
-### Auto Labeling (Default Mode)
+### 1 - Auto Labeling (Default Mode)
 
 Generate labels and organize your dataset automatically:
 
 ```bash
-python main.py
+python main.py --mode auto_label
 ```
 
 This will:
 - Create a `labels` folder structure
 - Generate `train`, `val`, and `test` subdirectories
 - Create the corresponding `.yaml` configuration file
+### 2 - Train
+```bash
+python main.py 
+```
 
 ### Dataset Visualization
 
-View a specific sample from your dataset:
+View a specific sample from your dataset labelled with mediapipe:
 
 ```bash
 python main.py --mode visualize --sample_id <SAMPLE_ID> --set <DATASET_SET>

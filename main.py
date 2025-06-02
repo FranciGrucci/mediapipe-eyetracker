@@ -66,7 +66,7 @@ def main():
     else: #args.mode == "train"
         dataset_folder = os.path.join(DATASET_PATH,"data.yaml")
         model = YOLO(YOLO_CHECKPOINT)
-        model.train(data = dataset_folder,epochs = 1,workers = 0,batch = -1)
+        model.train(**yolo_params)
 
 if __name__ == "__main__":
     main()
