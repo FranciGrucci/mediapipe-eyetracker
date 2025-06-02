@@ -14,6 +14,7 @@ from test_script.test import eye_landmark_test, draw_iris_pupils_and_centers_lan
 from const import *
 import argparse
 
+from ultralytics import YOLO
 
 def main():
     parser = argparse.ArgumentParser(description="Training main")
@@ -21,7 +22,7 @@ def main():
     # parser.add_argument("--yolo_size", type=str, help="Choose yolo model size, can be n,s,m" ,required=False,default="s")
 
     parser.add_argument("--mode", type=str,
-                        help= "can be visualize or --- ", default="auto_label")
+                        help= "can be visualize or --- ", default="train")
     parser.add_argument("--set", type=str,
                         help="sample_id belonging set {train,val,test}")
 
@@ -58,10 +59,14 @@ def main():
         else:
             raise argparse.ArgumentTypeError("Incorrect argument combination: --sample_id and --set cannot be omitted when --mode is 'visualize'.")    
     
-    else:
+    elif args.mode == "auto_label":
 
         utilities.automatic_labelling(DATASET_PATH,SQUARE_BBOX)
-
+    
+    else: #args.mode == "train"
+        dataset_folder = os.path.join(DATASET_PATH,"data.yaml")
+        model = YOLO(YOLO_CHECKPOINT)
+        model.train(data = dataset_folder,epochs = 1,workers = 0,batch = -1)
 
 if __name__ == "__main__":
     main()

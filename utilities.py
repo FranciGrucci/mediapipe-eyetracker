@@ -119,6 +119,18 @@ def get_eye_landmarks(rgb_image, detection_result, pupil_scale_factor):
 
 
 def convert_points_to_yolo_bbox(points, image_width, image_height, square_bbox=False):
+    """Take landmarks from mediapipe and makes a YOLO bounding box.
+
+    Args:
+        points (list): list of tuples containing mediapipe landmarks
+        image_width (int): image width
+        image_height (int): image height
+        square_bbox (bool, optional): Ensure square bounding boxes if True. Defaults to False.
+        Note: squares are built by taking the maximum between width and height as side length.
+
+    Returns:
+        tuple: Tuple containing YOLO bounding box. It is a square if square_bbox is True.
+    """
     x_coords = [p[0] for p in points]
     y_coords = [p[1] for p in points]
     x_min = min(x_coords)
@@ -139,6 +151,25 @@ def convert_points_to_yolo_bbox(points, image_width, image_height, square_bbox=F
 
 
 def generate_yolo_labels(eye_landmark_dict, image_shape,square_bbox = False):
+    """Take landmarks from mediapipe and return a list containing YOLO bounding boxes for a sample
+
+    Args:
+        eye_landmark_dict (dict): Dictionary containing all landmarks information structured as: {"left_iris_landmarks":[],"left_iris_center":(),"left_pupil_landmarks":[],"right_iris_landmarks":[],"right_iris_center":(),"right_pupil_landmarks":[]}
+        where:
+            left_iris_landmark (List[tuple(int,int)]): List of 4 tuples containing left iris landmarks coordinates i.e. [(x1,y1),...,(x4,y4)]
+            left_iris_center (tuple(int,int)): Tuple containing left iris center i.e. (x,y)
+            right_iris_landmark (List[tuple(int,int)]): List of 4 tuples containing right iris landmarks coordinates i.e. [(x1,y1),...,(x4,y4)]
+            right_iris_center (tuple(int,int)): Tuple containing right iris center i.e. (x,y)
+            left_pupil_landmark (List[tuple(int,int)]): List of 4 tuples containing left pupil landmarks coordinates i.e. [(x1,y1),...,(x4,y4)] (obtained as left_iris_landmarks/pupil_scale_factor)
+            right_iris_landmark (List[tuple(int,int)]): List of 4 tuples containing right pupil landmarks coordinates i.e. [(x1,y1),...,(x4,y4)] (obtained as right_iris_landmarks/pupil_scale_factor)
+        
+        image_shape (tuple): image shape (height,width)
+        square_bbox (bool, optional): Ensure square bounding boxes if True. Defaults to False.
+        Note: squares are built by taking the maximum between width and height as side length.
+
+    Returns:
+        List: List containing YOLO bounding boxes for left and right iris and pupil. Square if square_bbox is True
+    """
     image_height, image_width, _ = image_shape
     yolo_labels = []
 
@@ -161,6 +192,12 @@ def generate_yolo_labels(eye_landmark_dict, image_shape,square_bbox = False):
 
 
 def save_yolo_labels_to_file(yolo_labels, output_path):
+    """Save labels in yolo_labels into a txt
+
+    Args:
+        yolo_labels (List): List containing bounding boxes of left and right iris and pupil for a sample
+        output_path (str): Path to save the .txt with the labels
+    """
     with open(output_path, 'w') as f:
         for label in yolo_labels:
             f.write(label + "\n")
@@ -237,6 +274,9 @@ def create_sample(images_path, output_path, set, persona, detector,square_bbox=F
         set (str): sample belonging set {train,val,test} 
         persona (str): sample_id of the image
         detector: Mediapipe detector
+        square_bbox (bool, optional): Ensure square bounding boxes if True. Defaults to False.
+        Note: squares are built by taking the maximum between width and height as side length.
+
     Returns:
         bool: True if detection is successfull, False otherwise.
     """
@@ -260,7 +300,8 @@ def automatic_labelling(path,square_bbox=False):
 
     Args:
         path (str): path to dataset
-        square_bbox (bool): Ensure square bounding boxes if True. Note: squares are built by taking the maximum between width and height as side length.
+        square_bbox (bool, optional): Ensure square bounding boxes if True. Defaults to False.
+        Note: squares are built by taking the maximum between width and height as side length.
     """
     images_path = os.path.join(path, "images")
     

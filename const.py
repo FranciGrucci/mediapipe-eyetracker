@@ -11,3 +11,5 @@ LABEL_PATH = os.path.join(PATH, "Dataset/labels")
 DEST_PATH = os.path.join(PATH)
 
 MODEL_PATH = 'models/face_landmarker_v2_with_blendshapes.task'
+
+YOLO_CHECKPOINT = "yolov9s.pt"
