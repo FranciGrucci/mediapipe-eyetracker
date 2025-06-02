@@ -63,7 +63,10 @@ def get_eye_landmarks(rgb_image, detection_result, pupil_scale_factor):
             right_iris_center (tuple(int,int)): Tuple containing right iris center i.e. (x,y)
             left_pupil_landmark (List[tuple(int,int)]): List of 4 tuples containing left pupil landmarks coordinates i.e. [(x1,y1),...,(x4,y4)] (obtained as left_iris_landmarks/pupil_scale_factor)
             right_iris_landmark (List[tuple(int,int)]): List of 4 tuples containing right pupil landmarks coordinates i.e. [(x1,y1),...,(x4,y4)] (obtained as right_iris_landmarks/pupil_scale_factor)
-
+        Example:
+            eye_landmark = utilities.get_eye_landmarks(image.numpy_view(), detection_result, PUPIL_SCALE_FACTOR)
+            annotated_image = eye_landmark_test(image.numpy_view(), eye_landmark)
+            utilities.show_image(annotated_image,"Image",True)
     """
     face_landmarks_list = detection_result.face_landmarks
     annotated_image = np.copy(rgb_image)
@@ -126,7 +129,8 @@ def convert_points_to_yolo_bbox(points, image_width, image_height, class_id):
     y_center = ((y_min + y_max) / 2) / image_height
     width = (x_max - x_min) / image_width
     height = (y_max - y_min) / image_height
-    return x_center, y_center, width, height
+    side = max(width, height)
+    return x_center, y_center, side, side
 
 
 def generate_yolo_labels(eye_landmark_dict, image_shape):
@@ -218,8 +222,30 @@ def write_dataset_yaml(src_folder, class_names, output_filename="data.yaml"):
     print(f"File YAML salvato in: {yaml_path}")
 
 
+def create_sample(images_path, output_path, set, persona, detector):
+    image = mp.Image.create_from_file(os.path.join(images_path, set, persona))
+    detection_result = detector.detect(image)
+    eye_landmark = get_eye_landmarks(
+        image.numpy_view(), detection_result, PUPIL_SCALE_FACTOR)
+
+    if detection_result:
+        yolo_labels = generate_yolo_labels(
+            eye_landmark, image.numpy_view().shape)
+
+        save_yolo_labels_to_file(yolo_labels, output_path)
+        return True
+    else:
+        return False
+
+
 def automatic_labelling(path,):
     images_path = os.path.join(path, "images")
+    
+    os.makedirs(os.path.join(path, "labels"), exist_ok=True)
+    os.makedirs(os.path.join(path, "labels","test"), exist_ok=True)
+    os.makedirs(os.path.join(path, "labels","val"), exist_ok=True)
+    os.makedirs(os.path.join(path, "labels","train"), exist_ok=True)
+
     base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
     options = vision.FaceLandmarkerOptions(base_options=base_options,
                                            output_face_blendshapes=True,
@@ -231,24 +257,14 @@ def automatic_labelling(path,):
         print(set_)
         time.sleep(3)
         for persona in tqdm(os.listdir(os.path.join(images_path, set_))):
+            output_path = os.path.join(
+                path, "labels", set_, persona.split(".")[0]+".txt")
+            success = create_sample(images_path, output_path, set_, persona, detector)
 
-            
-            image = mp.Image.create_from_file(
-                os.path.join(images_path, set_, persona))
-            detection_result = detector.detect(image)
-            eye_landmark = get_eye_landmarks(
-                image.numpy_view(), detection_result, PUPIL_SCALE_FACTOR)
-            # frame = cv2.flip(frame, 1)
-            #rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            if detection_result:
-                yolo_labels = generate_yolo_labels(
-                eye_landmark, image.numpy_view().shape)
-
-                save_yolo_labels_to_file(yolo_labels, os.path.join(path, "labels",set_,persona.split(".")[0]+".txt"))
-            else:
+            if not success:
                 # Deletes the image if no face landmarks are found
                 os.remove(os.path.join(images_path, set_, persona))
                 print(f"Deleted: {os.path.join(images_path,set_,persona)}")
 
-    write_dataset_yaml(path+"/", ["l_iris","l_pupil","r_iris","r_pupil"])
+    write_dataset_yaml(path+"/", ["l_iris", "l_pupil", "r_iris", "r_pupil"])
     print("YAML CREATED")

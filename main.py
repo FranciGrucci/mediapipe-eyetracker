@@ -11,42 +11,57 @@ import matplotlib.pyplot as plt
 
 import utilities
 from test_script.test import eye_landmark_test, draw_iris_pupils_and_centers_landmarks_on_image, draw_iris_pupils_bounding_boxes
-from const import PUPIL_SCALE_FACTOR, MODEL_PATH,DATASET_PATH
-base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
-options = vision.FaceLandmarkerOptions(base_options=base_options,
-                                       output_face_blendshapes=True,
-                                       output_facial_transformation_matrixes=True,
-                                       num_faces=1)
-detector = vision.FaceLandmarker.create_from_options(options)
-
-# Load the input image.
-image = mp.Image.create_from_file("/home/bruno/Desktop/mediapipe-eyetracker/Dataset/images/train/00002_2.jpg")
-#os.makedirs("labels", exist_ok=True)
-
-# Detect face landmarks from the input image.
-detection_result = detector.detect(image)
-
-# Process the detection result. In this case, visualize it.
-
-# annotated_image1 = draw_iris_pupils_and_centers_landmarks_on_image(image.numpy_view(), detection_result,PUPIL_SCALE_FACTOR)
+from const import *
+import argparse
 
 
-eye_landmark = utilities.get_eye_landmarks(
-    image.numpy_view(), detection_result, PUPIL_SCALE_FACTOR)
+def main():
+    parser = argparse.ArgumentParser(description="Training main")
+    # parser.add_argument("--model", type=str, help="model to train can be yolo or",required=True)
+    # parser.add_argument("--yolo_size", type=str, help="Choose yolo model size, can be n,s,m" ,required=False,default="s")
 
-#annotated_image = eye_landmark_test(image.numpy_view(), eye_landmark)
+    parser.add_argument("--mode", type=str,
+                        help= "can be visualize or --- ", default="auto_label")
+    parser.add_argument("--set", type=str,
+                        help="sample_id belonging set {train,val,test}")
 
-# utilities.show_image(annotated_image,"Image",True)
+    parser.add_argument("--sample_id", type=str,
+                        help="Sample id to predict")
+    # parser.add_argument("--checkpoint", type=str, help="Checkpoint path" ,required=False,default= checkpoint)
 
-yolo_labels = utilities.generate_yolo_labels(
-    eye_landmark, image.numpy_view().shape)
+    args = parser.parse_args()
 
-utilities.save_yolo_labels_to_file(yolo_labels, "/home/bruno/Desktop/mediapipe-eyetracker/Dataset/labels/train/00002_2.txt")
+    if args.mode == 'visualize': 
+        if args.sample_id and args.set:
 
-image = draw_iris_pupils_bounding_boxes("/home/bruno/Desktop/mediapipe-eyetracker/Dataset/images/train/00002_2.jpg",
-                                        "/home/bruno/Desktop/mediapipe-eyetracker/Dataset/labels/train/00002_2.txt")
+            base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+            options = vision.FaceLandmarkerOptions(base_options=base_options,
+                                                output_face_blendshapes=True,
+                                                output_facial_transformation_matrixes=True,
+                                                num_faces=1)
+            detector = vision.FaceLandmarker.create_from_options(options)
 
-utilities.show_image(image, "YOLO", False)
-#utilities.automatic_labelling(DATASET_PATH)
+            # Load the input image.
+            images_path = os.path.join(DATASET_PATH, "images")
+            image_path = os.path.join(
+                images_path, args.set, args.sample_id + ".jpg")
+
+            dest_path = os.path.join(DEST_PATH, args.sample_id + ".txt")
+
+            utilities.create_sample(images_path, dest_path,
+                                    args.set, args.sample_id+".jpg", detector)
+
+            image = draw_iris_pupils_bounding_boxes(image_path,
+                                                    dest_path)
+
+            utilities.show_image(image, "YOLO", False)
+        else:
+            raise argparse.ArgumentTypeError("Incorrect argument combination: --sample_id and --set cannot be omitted when --mode is 'visualize'.")    
+    
+    else:
+
+        utilities.automatic_labelling(DATASET_PATH)
 
 
+if __name__ == "__main__":
+    main()
