@@ -111,11 +111,14 @@ def get_eye_landmarks(rgb_image, detection_result, pupil_scale_factor):
                         res["left_iris_center"] = (x, y)
                     else:
                         res["right_iris_center"] = (x, y)
+        if res["left_iris_landmarks"] and res["left_iris_center"] and res["right_iris_landmarks"] and res["right_iris_center"]:
+        
+            res["left_pupil_landmarks"], res["right_pupil_landmarks"] = get_pupils_landmark_from_iris(
+                res["left_iris_landmarks"], res["left_iris_center"], res["right_iris_landmarks"], res["right_iris_center"], pupil_scale_factor)
 
-    res["left_pupil_landmarks"], res["right_pupil_landmarks"] = get_pupils_landmark_from_iris(
-        res["left_iris_landmarks"], res["left_iris_center"], res["right_iris_landmarks"], res["right_iris_center"], pupil_scale_factor)
-
-    return res
+            return res
+        else:
+            return False
 
 
 def convert_points_to_yolo_bbox(points, image_width, image_height, square_bbox=False):
@@ -285,7 +288,7 @@ def create_sample(images_path, output_path, set, persona, detector,square_bbox=F
     eye_landmark = get_eye_landmarks(
         image.numpy_view(), detection_result, PUPIL_SCALE_FACTOR)
 
-    if detection_result:
+    if detection_result and eye_landmark:
         yolo_labels = generate_yolo_labels(
             eye_landmark, image.numpy_view().shape,square_bbox)
 
