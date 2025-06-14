@@ -15,6 +15,8 @@ from const import *
 import argparse
 
 from ultralytics import YOLO
+import dlib
+
 
 def main():
     parser = argparse.ArgumentParser(description="Training main")
@@ -22,13 +24,13 @@ def main():
     # parser.add_argument("--yolo_size", type=str, help="Choose yolo model size, can be n,s,m" ,required=False,default="s")
 
     parser.add_argument("--mode", type=str,
-                        help= "can be visualize or --- ", default="train")
+                        help= "can be visualize, dlib or --- ", default="train")
     parser.add_argument("--set", type=str,
                         help="sample_id belonging set {train,val,test}")
 
     parser.add_argument("--sample_id", type=str,
                         help="Sample id to predict")
-    # parser.add_argument("--checkpoint", type=str, help="Checkpoint path" ,required=False,default= checkpoint)
+    
 
     args = parser.parse_args()
 
@@ -59,6 +61,36 @@ def main():
         else:
             raise argparse.ArgumentTypeError("Incorrect argument combination: --sample_id and --set cannot be omitted when --mode is 'visualize'.")    
     
+    elif args.mode == "dlib":
+        cap = cv2.VideoCapture(0)
+
+        hog_face_detector = dlib.get_frontal_face_detector()
+
+        dlib_facelandmark = dlib.shape_predictor("shape_predictor_68_face_landmarks.dat")
+
+        while True:
+            _, frame = cap.read()
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+            faces = hog_face_detector(gray)
+            for face in faces:
+
+                face_landmarks = dlib_facelandmark(gray, face)
+
+                for n in range(0, 68):
+                    x = face_landmarks.part(n).x
+                    y = face_landmarks.part(n).y
+                    cv2.circle(frame, (x, y), 1, (0, 255, 255), 1)
+
+
+            cv2.imshow("Face Landmarks", frame)
+
+            key = cv2.waitKey(1)
+            if key == 27:
+                break
+        cap.release()
+        cv2.destroyAllWindows()
+
     elif args.mode == "auto_label":
 
         utilities.automatic_labelling(DATASET_PATH,SQUARE_BBOX)
