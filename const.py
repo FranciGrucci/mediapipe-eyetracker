@@ -13,6 +13,8 @@ DEST_PATH = os.path.join(PATH)
 MODEL_PATH = 'models/face_landmarker_v2_with_blendshapes.task'
 
 YOLO_CHECKPOINT = "yolov9s.pt"
+YOLO_FACE_PT = "/home/bruno/Desktop/mediapipe-eyetracker/dual_weights/face.pt"
+YOLO_EYE_PT = "/home/bruno/Desktop/mediapipe-eyetracker/dual_weights/eye.pt"
 yolo_params = {
         "data": DATASET_PATH + "/data.yaml", 
         # "fraction":1.0, #Allows for training on a subset of the full dataset

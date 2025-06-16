@@ -2,3 +2,4 @@ ultralytics==8.3.147
 pyyaml==6.0.2
 mediapipe==0.10.21
 tqdm=4.67.1
+dlib=20.0.0
