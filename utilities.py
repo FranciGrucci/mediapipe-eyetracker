@@ -269,7 +269,7 @@ def write_dataset_yaml(src_folder, class_names, output_filename="data.yaml"):
 
 def create_sample(images_path, output_path, set, persona, detector,square_bbox=False):
     """
-    Create yaml file of the dataset for YoLo
+    Create a YoLo sample
 
     Args:
         images_path (str): Path to images folder

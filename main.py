@@ -20,6 +20,8 @@ import numpy as np
 
 import torch
 from DualYolo import DualYOLOEyeDetector
+import time
+from tqdm import tqdm
 def main():
     parser = argparse.ArgumentParser(description="Training main")
     # parser.add_argument("--model", type=str, help="model to train can be yolo or",required=True)
@@ -27,6 +29,8 @@ def main():
 
     parser.add_argument("--mode", type=str,
                         help= "can be visualize, dlib or --- ", default="train")
+    parser.add_argument("--model", type=str,
+                        help= "can be visualize, dlib or --- ", default="mediapipe")
     parser.add_argument("--set", type=str,
                         help="sample_id belonging set {train,val,test}")
 
@@ -171,10 +175,32 @@ def main():
 
         cap.release()
         cv2.destroyAllWindows()
+
     elif args.mode == "auto_label":
 
-        utilities.automatic_labelling(DATASET_PATH,SQUARE_BBOX)
-    
+        #utilities.automatic_labelling(DATASET_PATH,SQUARE_BBOX)
+        base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+        options = vision.FaceLandmarkerOptions(base_options=base_options,
+                                            output_face_blendshapes=True,
+                                            output_facial_transformation_matrixes=True,
+                                            num_faces=1)
+        detector = vision.FaceLandmarker.create_from_options(options)
+
+        for set_ in os.listdir(TEST_PATH):
+            if not set_ == "test":
+                continue
+            print(set_)
+            time.sleep(3)
+            for persona in tqdm(os.listdir(os.path.join(TEST_PATH, set_))):
+                output_path = os.path.join(
+                    SAVE_COMPARE_PATH, "labels", set_, persona.split(".")[0]+".txt")
+                success = utilities.create_sample(TEST_PATH, output_path, set_, persona, detector,False)
+
+                if not success:
+                    # Deletes the image if no face landmarks are found
+                    os.remove(os.path.join(TEST_PATH, set_, persona))
+                    print(f"Deleted: {os.path.join(TEST_PATH,set_,persona)}")
+        
     elif args.mode == "predict_dual":
 
         # Initialize the detector with your model paths
@@ -256,6 +282,34 @@ def main():
             cap.release()
             cv2.destroyAllWindows()
             print("Webcam released and windows closed")
+    elif args.mode == "compare" and args.model:
+        if(args.model == "mediapipe"):
+            base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+            options = vision.FaceLandmarkerOptions(base_options=base_options,
+                                                output_face_blendshapes=True,
+                                                output_facial_transformation_matrixes=True,
+                                                num_faces=1)
+            detector = vision.FaceLandmarker.create_from_options(options)
+
+
+            # Load the input image.
+            images_path = TEST_PATH
+            for image in os.listdir(os.path.join(images_path,"test")):
+                
+                image_name_list = image.split(".jpg")
+                image_name = ''
+                for elem in range(len(image_name_list)-1):
+                    image_name += str(image_name_list[elem])
+                    print(image_name)
+
+                dest_path = os.path.join(SAVE_COMPARE_PATH,image_name + ".txt")#os.path.join(DEST_PATH, args.sample_id + ".txt")
+                utilities.create_sample(images_path, dest_path,
+                                        "test", image, detector,SQUARE_BBOX)
+                image_path = os.path.join(images_path,"test",image_name+".jpg")
+                image = draw_iris_pupils_bounding_boxes(image_path,
+                                                        dest_path)
+
+                utilities.show_image(image, "YOLO", False)
 
     else: #args.mode == "train"
         dataset_folder = os.path.join(DATASET_PATH,"data.yaml")
