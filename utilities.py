@@ -203,6 +203,7 @@ def save_yolo_labels_to_file(yolo_labels, output_path):
     """
     with open(output_path, 'w') as f:
         for label in yolo_labels:
+            print(label)
             f.write(label + "\n")
 
 

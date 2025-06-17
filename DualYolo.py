@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 import torch
+from utilities import YOLO_FACE_PT,YOLO_EYE_PT
 
 class DualYOLOEyeDetector:
     def __init__(self, face_model_path, eye_model_path):
@@ -204,3 +205,78 @@ class DualYOLOEyeDetector:
         annotated_frame = self.draw_detections(frame, faces, all_eyes)
         
         return annotated_frame
+    
+    def view_from_webcam(self):
+        # Initialize the detector with your model paths
+            # Replace these paths with your actual YOLO model files
+            
+            
+            
+            
+            # Initialize webcam
+            cap = cv2.VideoCapture(0)
+            
+            # Set webcam properties for better performance
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            cap.set(cv2.CAP_PROP_FPS, 30)
+            
+            if not cap.isOpened():
+                print("Error: Could not open webcam")
+                return
+            
+            print("Starting dual YOLO eye detection...")
+            print("Press 'q' to quit")
+            
+            # FPS calculation variables
+            fps_counter = 0
+            fps_timer = cv2.getTickCount()
+            # FPS calculation variables
+            fps_counter = 0
+            fps_timer = cv2.getTickCount()
+            current_fps = 0.0
+            try:
+                while True:
+                    ret, frame = cap.read()
+                    if not ret:
+                        print("Error: Could not read frame")
+                        break
+                    
+                    # Process frame through both YOLO models with class filtering
+                    # Examples of class filtering:
+                    # - Only detect class 0 faces: face_classes=[0]
+                    # - Only detect classes 0,1 for eyes: eye_classes=[0, 1]
+                    # - Detect all eye classes: eye_classes=None (default)
+                    processed_frame = self.process_frame(
+                        frame, 
+                        face_classes=[0],  # Only detect class 0 faces
+                        eye_classes=None   # Detect all eye classes (or specify [0,1] for specific classes)
+                    )
+                    
+                    # Calculate and display FPS
+                    fps_counter += 1
+                    if fps_counter >= 30:
+                        current_fps = 30 / ((cv2.getTickCount() - fps_timer) / cv2.getTickFrequency())
+                        fps_timer = cv2.getTickCount()
+                        fps_counter = 0
+                
+                    # Always display FPS on screen
+                    cv2.putText(processed_frame, f'FPS: {current_fps:.1f}', 
+                            (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                
+                    
+                    # Display the frame
+                    cv2.imshow('Dual YOLO: Face and Eye Detection', processed_frame)
+                    
+                    # Break on 'q' key press
+                    if cv2.waitKey(1) & 0xFF == ord('q'):
+                        break
+                        
+            except KeyboardInterrupt:
+                print("\nInterrupted by user")
+            
+            finally:
+                # Cleanup
+                cap.release()
+                cv2.destroyAllWindows()
+                print("Webcam released and windows closed")
