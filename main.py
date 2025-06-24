@@ -82,7 +82,7 @@ def main():
             
             eye_dlib = EyeDlib()
             for image in tqdm(os.listdir(TEST_PATH+"/test")):
-                eye_dlib.predict(TEST_PATH+"/test/" +image ,"/home/bruno/Desktop/mediapipe-eyetracker/results/labels/test/" + image.split(".")[0]+".txt")
+                eye_dlib.predict(TEST_PATH + image ,"/home/bruno/Desktop/mediapipe-eyetracker/results/labels/test/" + image.split(".")[0]+".txt")
 
 
         else:

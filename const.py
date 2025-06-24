@@ -9,7 +9,7 @@ DATASET_PATH = os.path.join(PATH, "Dataset")
 IMAGES_PATH = os.path.join(PATH, "Dataset/images")
 LABEL_PATH = os.path.join(PATH, "Dataset/labels")
 DEST_PATH = os.path.join(PATH)
-TEST_PATH = os.path.join(PATH,"annotate","images")
+TEST_PATH = os.path.join(PATH,"annotate","images","test")
 SAVE_COMPARE_PATH = os.path.join(PATH,"annotate")
 MODEL_PATH = 'models/face_landmarker_v2_with_blendshapes.task'
 
