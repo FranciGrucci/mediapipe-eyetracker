@@ -3,55 +3,113 @@ import dlib
 import cv2
 import utilities
 import numpy as np
+
+
 class EyeDlib():
+    """Class for irises and pupils detection with dlib
+    """
+
     def __init__(self):
         self.hog_face_detector = dlib.get_frontal_face_detector()
-        self.dlib_facelandmark = dlib.shape_predictor("shape_predictor_68_face_landmarks.dat")
+        self.dlib_facelandmark = dlib.shape_predictor(
+            "shape_predictor_68_face_landmarks.dat")
 
         return
-    def get_eye_region(self,eye_points,face_landmarks,frame):
+
+    def get_eye_region(self, eye_points, face_landmarks, frame):
+        """Build a bounding box around the eye from dlib face landmarks
+
+        Args:
+            eye_points (List[int]): list containing eye landmark indices
+            face_landmarks: Dlib shape predictor output
+            frame : Image to process
+
+        Returns:
+            (float,float,float,float):returns ( x_min, y_min, x_max, y_max) which are the eye bounding box coordinate
+        Example:
+        
+            cap = cv2.VideoCapture(0)
+
+            hog_face_detector = dlib.get_frontal_face_detector()
+            dlib_facelandmark = dlib.shape_predictor(
+                "shape_predictor_68_face_landmarks.dat")
+
+            while True:
+                ret, frame = cap.read()
+                if not ret:
+                    break
+
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+
+                faces = hog_face_detector(gray)
+                for face in faces:
+                    face_landmarks = dlib_facelandmark(gray, face)
+
+        
+                    # Correct eye landmark indices (0-based)
+                    left_eye_points = [36, 37, 38, 39, 40, 41]
+                    right_eye_points = [42, 43, 44, 45, 46, 47]
+
+                    # Detect iris and pupil in both eyes
+                    try:
+                        lx1, ly1, lx2, ly2 = self.get_eye_region(
+                            left_eye_points, face_landmarks, frame)
+                        rx1, ry1, rx2, ry2 = self.get_eye_region(
+                        right_eye_points, face_landmarks, frame)
+        """
         x_coords = [face_landmarks.part(n).x for n in eye_points]
         y_coords = [face_landmarks.part(n).y for n in eye_points]
         x_min, x_max = min(x_coords), max(x_coords)
         y_min, y_max = min(y_coords), max(y_coords)
-        
+
         # Add padding to ensure we capture the full eye region
         padding = 5
         x_min = max(0, x_min - padding)
         y_min = max(0, y_min - padding)
         x_max = min(frame.shape[1], x_max + padding)
         y_max = min(frame.shape[0], y_max + padding)
-        
+
         return x_min, y_min, x_max, y_max
 
-    def detect_iris(self,x_min, y_min, x_max, y_max,gray,frame):
+    def detect_iris(self, x_min, y_min, x_max, y_max, gray, frame):
+        """Detect the iris inside the eye bounding box using the Hough Transform
+
+        Args:
+            x_min (float): Top left eye bounding box x coordinate
+            y_min (float): Top left eye bounding box y coordinate
+            x_max (float): Bottom right eye bounding box x coordinate
+            y_max (float): Bottom right eye bounding box y coordinate
+            gray: Gray image to use
+            frame: Image to use
+        """
         eye = gray[y_min:y_max, x_min:x_max]
-        
+
         # Check if eye region is valid
         if eye.size == 0:
             return
-        
+
         # Create a copy for processing
         eye_processed = eye.copy()
-        
+
         # Apply histogram equalization for better contrast
         eye_processed = cv2.equalizeHist(eye_processed)
-        
+
         # Apply Gaussian blur to reduce noise
         eye_processed = cv2.GaussianBlur(eye_processed, (3, 3), 0)
-        
+
         # Detect iris using HoughCircles
         iris_circles = cv2.HoughCircles(
             eye_processed,
             cv2.HOUGH_GRADIENT,
             dp=1,
-            minDist=int(min(eye.shape) * 0.5),  # Minimum distance between circles
+            # Minimum distance between circles
+            minDist=int(min(eye.shape) * 0.5),
             param1=100,  # Higher threshold for edge detection
             param2=10,   # Accumulator threshold for circle detection
             minRadius=int(min(eye.shape) * 0.3),  # Iris minimum size
             maxRadius=int(min(eye.shape) * 0.7)   # Iris maximum size
         )
-        
+
         # Draw iris
         if iris_circles is not None:
             iris_circles = np.uint16(np.around(iris_circles))
@@ -61,21 +119,25 @@ class EyeDlib():
                 cv2.circle(frame, (cx + x_min, cy + y_min), r, (0, 255, 0), 2)
                 # Draw iris center
                 cv2.circle(frame, (cx + x_min, cy + y_min), 2, (0, 255, 0), -1)
-                
+
                 # Add text label
-                cv2.putText(frame, 'Iris', (cx + x_min - 10, cy + y_min - r - 10), 
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 0), 1)
+                cv2.putText(frame, 'Iris', (cx + x_min - 10, cy + y_min - r - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 0), 1)
+
     def view_from_webcam(self):
+        """Use Dlib using webcam image stream
+        """
         cap = cv2.VideoCapture(0)
 
         hog_face_detector = dlib.get_frontal_face_detector()
-        dlib_facelandmark = dlib.shape_predictor("shape_predictor_68_face_landmarks.dat")
+        dlib_facelandmark = dlib.shape_predictor(
+            "shape_predictor_68_face_landmarks.dat")
 
         while True:
             ret, frame = cap.read()
             if not ret:
                 break
-                
+
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
             faces = hog_face_detector(gray)
@@ -92,20 +154,22 @@ class EyeDlib():
                 left_eye_points = [36, 37, 38, 39, 40, 41]
                 right_eye_points = [42, 43, 44, 45, 46, 47]
 
-                
-
                 # Detect iris and pupil in both eyes
                 try:
-                    lx1, ly1, lx2, ly2 = self.get_eye_region(left_eye_points,face_landmarks,frame)
-                    rx1, ry1, rx2, ry2 = self.get_eye_region(right_eye_points,face_landmarks,frame)
+                    lx1, ly1, lx2, ly2 = self.get_eye_region(
+                        left_eye_points, face_landmarks, frame)
+                    rx1, ry1, rx2, ry2 = self.get_eye_region(
+                        right_eye_points, face_landmarks, frame)
 
-                    self.detect_iris(lx1, ly1, lx2, ly2,gray,frame)
-                    self.detect_iris(rx1, ry1, rx2, ry2,gray,frame)
-                    
+                    self.detect_iris(lx1, ly1, lx2, ly2, gray, frame)
+                    self.detect_iris(rx1, ry1, rx2, ry2, gray, frame)
+
                     # Optional: Draw eye bounding boxes for debugging
-                    cv2.rectangle(frame, (lx1, ly1), (lx2, ly2), (255, 0, 0), 1)
-                    cv2.rectangle(frame, (rx1, ry1), (rx2, ry2), (255, 0, 0), 1)
-                    
+                    cv2.rectangle(frame, (lx1, ly1),
+                                  (lx2, ly2), (255, 0, 0), 1)
+                    cv2.rectangle(frame, (rx1, ry1),
+                                  (rx2, ry2), (255, 0, 0), 1)
+
                 except Exception as e:
                     print(f"Error in iris detection: {e}")
 
@@ -117,38 +181,50 @@ class EyeDlib():
 
         cap.release()
         cv2.destroyAllWindows()
-    
-    
-    
-    
-    def make_iris_bbox(self,x_min, y_min, x_max, y_max,gray,frame,pupil_scale_factor = 2):
+
+    def make_iris_bbox(self, x_min, y_min, x_max, y_max, gray, frame, pupil_scale_factor=2):
+        """_summary_
+
+        Args:
+            x_min (float): Top left eye bounding box x coordinate
+            y_min (float): Top left eye bounding box y coordinate
+            x_max (float): Bottom right eye bounding box x coordinate
+            y_max (float): Bottom right eye bounding box y coordinate
+            gray: Gray image to use
+            frame: Image to use
+            pupil_scale_factor (int, optional): Parameter for iris bounding box scaling. Used to build pupil bounding box. Defaults to 2.
+
+        Returns:
+            Returns (False,False) if no irises are found. (iris_bbox,pupil_bbox) otherwise
+        """
         eye = gray[y_min:y_max, x_min:x_max]
-        
+
         # Check if eye region is valid
         if eye.size == 0:
             return
-        
+
         # Create a copy for processing
         eye_processed = eye.copy()
-        
+
         # Apply histogram equalization for better contrast
         eye_processed = cv2.equalizeHist(eye_processed)
-        
+
         # Apply Gaussian blur to reduce noise
         eye_processed = cv2.GaussianBlur(eye_processed, (3, 3), 0)
-        
+
         # Detect iris using HoughCircles
         iris_circles = cv2.HoughCircles(
             eye_processed,
             cv2.HOUGH_GRADIENT,
             dp=1,
-            minDist=int(min(eye.shape) * 0.5),  # Minimum distance between circles
+            # Minimum distance between circles
+            minDist=int(min(eye.shape) * 0.5),
             param1=100,  # Higher threshold for edge detection
             param2=10,   # Accumulator threshold for circle detection
             minRadius=int(min(eye.shape) * 0.3),  # Iris minimum size
             maxRadius=int(min(eye.shape) * 0.7)   # Iris maximum size
         )
-        
+
         # Draw iris
         if iris_circles is not None:
             iris_circles = np.uint16(np.around(iris_circles))
@@ -166,7 +242,8 @@ class EyeDlib():
                 norm_height = diameter / frame_height
 
                 # Return as normalized bounding box
-                iris_bbox = [norm_x_center, norm_y_center, norm_width, norm_height]
+                iris_bbox = [norm_x_center, norm_y_center,
+                             norm_width, norm_height]
                 # Compute scaled-down pupil bounding box
                 pupil_width = norm_width / pupil_scale_factor
                 pupil_height = norm_height / pupil_scale_factor
@@ -190,19 +267,21 @@ class EyeDlib():
                 # cv2.rectangle(frame, (pupil_x1, pupil_y1), (pupil_x2, pupil_y2), (0, 0, 255), 1)
                 # cv2.putText(frame, 'Pupil', (pupil_x1, pupil_y1 - 5),
                 #             cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 0, 255), 1)
-                return iris_bbox,pupil_bbox
-        return False,False  
-    def draw_eye_bboxes(self,image, bboxes):
+                return iris_bbox, pupil_bbox
+        return False, False
+
+    def draw_eye_bboxes(self, image, bboxes):
         """
         Draws left/right iris and pupil bounding boxes on the image.
-        
+
         Parameters:
             image (np.ndarray): The image to draw on.
             bboxes (list of tuples): [l_iris, l_pupil, r_iris, r_pupil],
                 each as (x_center, y_center, width, height) normalized to image size.
         """
         labels = ['L_Iris', 'L_Pupil', 'R_Iris', 'R_Pupil']
-        colors = [(0, 255, 0), (0, 0, 255), (0, 255, 0), (0, 0, 255)]  # Green for iris, Red for pupil
+        colors = [(0, 255, 0), (0, 0, 255), (0, 255, 0),
+                  (0, 0, 255)]  # Green for iris, Red for pupil
 
         h, w = image.shape[:2]
 
@@ -227,16 +306,19 @@ class EyeDlib():
         cv2.imshow("Face Landmarks with Iris Detection", image)
 
         key = cv2.waitKey(0)
-        
-        
-        cv2.destroyAllWindows()               
-    def predict(self,sample,output):
-        
-        sample  = cv2.imread(sample, cv2.IMREAD_COLOR)
 
-        
-        
-                
+        cv2.destroyAllWindows()
+
+    def predict(self, sample, output):
+        """Build the .txt containing prediction output for a sample
+
+        Args:
+            sample : Image to use
+            output (str): Destination path fr the .txt
+        """
+
+        sample = cv2.imread(sample, cv2.IMREAD_COLOR)
+
         gray = cv2.cvtColor(sample, cv2.COLOR_BGR2GRAY)
 
         faces = self.hog_face_detector(gray)
@@ -253,32 +335,31 @@ class EyeDlib():
             left_eye_points = [36, 37, 38, 39, 40, 41]
             right_eye_points = [42, 43, 44, 45, 46, 47]
 
-            
-
             # Detect iris and pupil in both eyes
-            #try:
-            lx1, ly1, lx2, ly2 = self.get_eye_region(left_eye_points,face_landmarks,sample)
-            rx1, ry1, rx2, ry2 = self.get_eye_region(right_eye_points,face_landmarks,sample)
+            # try:
+            lx1, ly1, lx2, ly2 = self.get_eye_region(
+                left_eye_points, face_landmarks, sample)
+            rx1, ry1, rx2, ry2 = self.get_eye_region(
+                right_eye_points, face_landmarks, sample)
 
-            left_iris,left_pupil = list(self.make_iris_bbox(lx1, ly1, lx2, ly2,gray,sample))
+            left_iris, left_pupil = list(
+                self.make_iris_bbox(lx1, ly1, lx2, ly2, gray, sample))
             if not left_iris or not left_pupil:
                 continue
-            right_iris,right_pupil = list(self.make_iris_bbox(rx1, ry1, rx2, ry2,gray,sample))
+            right_iris, right_pupil = list(
+                self.make_iris_bbox(rx1, ry1, rx2, ry2, gray, sample))
             if not right_iris or not right_pupil:
                 continue
-            
-            left_iris.insert(0,0)
-            left_pupil.insert(0,1)
-            
-            right_iris.insert(0,2)
-            right_pupil.insert(0,3)
-            full_list = [left_iris,left_pupil,right_iris,right_pupil]
+
+            left_iris.insert(0, 0)
+            left_pupil.insert(0, 1)
+
+            right_iris.insert(0, 2)
+            right_pupil.insert(0, 3)
+            full_list = [left_iris, left_pupil, right_iris, right_pupil]
             to_write = []
             for elem in full_list:
-                to_write.append(f"{elem[0]} {' '.join([str(round(v, 6)) for v in elem[1:]])}")
-            utilities.save_yolo_labels_to_file(to_write,output)
-            #self.draw_eye_bboxes(sample,[left_iris,left_pupil,right_iris,right_pupil])
-
- 
-
-
+                to_write.append(
+                    f"{elem[0]} {' '.join([str(round(v, 6)) for v in elem[1:]])}")
+            utilities.save_yolo_labels_to_file(to_write, output)
+            # self.draw_eye_bboxes(sample,[left_iris,left_pupil,right_iris,right_pupil])

@@ -7,7 +7,17 @@ from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 import time
 from tqdm import tqdm
+
 def read_yolo_labels(txt_path,pred = False):
+    """Read .txt containing yolo labels
+
+    Args:
+        txt_path (str): .txt path
+        pred (bool, optional): Set to True when doing prediction so to add score colum (it is set to 1). Defaults to False.
+
+    Returns:
+        ndarray: Numpy array containing all read labels in YoLo format
+    """
     boxes = []
     with open(txt_path, 'r') as f:
         for line in f.readlines():
@@ -22,6 +32,14 @@ def read_yolo_labels(txt_path,pred = False):
     return np.array(boxes)
 
 def xywh2xyxy(x):
+    """Converts bounding box in x,y,width,height format to [(x1,y1),(x2,y2)]
+
+    Args:
+        x (_type_): _description_
+
+    Returns:
+        _type_: _description_
+    """
     y = x.copy()
     y[:, 0] = x[:, 0] - x[:, 2] / 2
     y[:, 1] = x[:, 1] - x[:, 3] / 2
@@ -30,6 +48,14 @@ def xywh2xyxy(x):
     return y
 
 def evaluate(gt_dir, pred_dir, class_names=None, iou_thresholds=np.linspace(0.5, 0.95, 10)):
+    """Perform the comparison between all the .txt in ground truth folder and prediction folder
+
+    Args:
+        gt_dir (str): Ground truth folder path 
+        pred_dir (str): Prediction folder path
+        class_names (List[str], optional): List containing class names. Defaults to None.
+        iou_thresholds (ndarray, optional): Array containing iou thresholds. Defaults to np.linspace(0.5, 0.95, 10).
+    """
     stats = []
     y_true_all = []
     y_pred_all = []

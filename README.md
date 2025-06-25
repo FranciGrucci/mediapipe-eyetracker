@@ -1,52 +1,81 @@
-# Dataset Processing Tool
+# Iris and pupil detector 
 
-A Python tool for dataset visualization and automatic labeling with cross-platform path support.
+A Python tool for dataset visualization, automatic labeling, training and comparison for iris and pupil.
 
 ## Features
 
-- **Dataset Visualization**: View individual samples from your dataset
-- **Auto Labeling**: Automatically generate labels and organize dataset structure
-- **Cross-Platform**: Path-agnostic design works on Windows, macOS, and Linux
+* **Dataset Visualization**: View individual samples from your dataset
+* **Auto Labeling**: Automatically generate labels and organize dataset structure
+* **Compare Mode**: Evaluate predictions against ground truth using either Dlib or YOLO-based detectors
+* **Webcam Preview**: Real-time eye/iris detection using Dlib or Dual YOLO
 
 ## Prerequisites
 
-- Python 3.x
-- Required dependencies (see `requirements.txt` if available)
+* Python 3.x
+* Required dependencies (see `requirements.txt`)
 
 ## Quick Start
 
 ### 1 - Auto Labeling (Default Mode)
 
-Generate labels and organize your dataset automatically:
+Generate labels and organize your dataset automatically using MediaPipe:
 
 ```bash
 python main.py --mode auto_label
 ```
 
-This will:
-- Create a `labels` folder structure
-- Generate `train`, `val`, and `test` subdirectories
-- Create the corresponding `.yaml` configuration file
-### 2 - Train
+Or use Dlib:
+
 ```bash
-python main.py 
+python main.py --mode auto_label --model dlib
 ```
 
-### Dataset Visualization
+### 2 - Train
 
-View a specific sample from your dataset labelled with mediapipe:
+Train a YOLOv9 model on the dataset:
+
+```bash
+python main.py
+```
+
+### 3 - Dataset Visualization
+
+Visualize a specific image sample from your dataset labeled with MediaPipe:
 
 ```bash
 python main.py --mode visualize --sample_id <SAMPLE_ID> --set <DATASET_SET>
 ```
 
-**Parameters:**
-- `<SAMPLE_ID>`: The ID of the sample you want to visualize
-- `<DATASET_SET>`: The dataset subset (`train`, `val`, or `test`)
+### 4 - Webcam Preview
 
-**Example:**
+View detection results in real-time using your webcam:
+
+#### Dlib:
+
 ```bash
-python main.py --mode visualize --sample_id "image_001" --set "train"
+python main.py --mode visualize --model dlib
+```
+
+#### Dual YOLO:
+
+```bash
+python main.py --mode visualize --model dual
+```
+
+### 5 - Compare Predictions
+
+Compare detection results from different models:
+
+#### Dlib:
+
+```bash
+python main.py --mode compare --model dlib
+```
+
+#### Dual YOLO:
+
+```bash
+python main.py --mode compare --model dual_yolo
 ```
 
 ## Configuration
@@ -66,12 +95,3 @@ After running auto labeling, your directory structure will look like:
 └── ...
 ```
 
-## Troubleshooting
-
-- **Path Issues**: Check `const.py` for path configurations
-- **Missing Dependencies**: Ensure all required packages are installed
-- **Dataset Structure**: Verify your input dataset follows the expected format
-
-## Support
-
-For issues or questions, please check the configuration in `const.py` and ensure your dataset structure matches the expected format.
