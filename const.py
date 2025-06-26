@@ -10,6 +10,7 @@ IMAGES_PATH = os.path.join(PATH, "Dataset/images")
 LABEL_PATH = os.path.join(PATH, "Dataset/labels")
 DEST_PATH = os.path.join(PATH)
 TEST_PATH = os.path.join(PATH,"annotate","images","test")
+TEST_LABELS_PATH = os.path.join(PATH,"annotate","labels","test")
 SAVE_COMPARE_PATH = os.path.join(PATH,"annotate")
 MODEL_PATH = 'models/face_landmarker_v2_with_blendshapes.task'
 
@@ -38,3 +39,5 @@ yolo_params = {
         "mosaic":0.0,
 
         }
+DLIB_RESULTS_PATH = os.path.join(PATH,"results","DLIB","labels","test")
+CLASS_NAMES = ["l_iris", "l_pupil", "r_iris", "r_pupil","background"]

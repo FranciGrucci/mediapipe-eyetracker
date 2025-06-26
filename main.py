@@ -23,7 +23,7 @@ from DualYolo import DualYOLOEyeDetector
 import time
 from tqdm import tqdm
 from eye_dlib import EyeDlib
-from comparator import evaluate
+from comparator import Comparator
 def main():
     parser = argparse.ArgumentParser(description="Training main")
     # parser.add_argument("--model", type=str, help="model to train can be yolo or",required=True)
@@ -81,8 +81,8 @@ def main():
         if args.model =="dlib":
             
             eye_dlib = EyeDlib()
-            for image in tqdm(os.listdir(TEST_PATH+"/test")):
-                eye_dlib.predict(TEST_PATH + image ,"/home/bruno/Desktop/mediapipe-eyetracker/results/labels/test/" + image.split(".")[0]+".txt")
+            for image in tqdm(os.listdir(TEST_PATH)):
+                eye_dlib.predict(TEST_PATH + "/" + image ,DLIB_RESULTS_PATH + image.split(".")[0]+".txt")
 
 
         else:
@@ -94,8 +94,8 @@ def main():
             model.val(data=DATASET_PATH + "/data.yaml",split="test") #test on the cropped dataset
         
         if args.model ==  "dlib":
-            evaluate("/home/bruno/Desktop/mediapipe-eyetracker/annotate/labels/test","/home/bruno/Desktop/mediapipe-eyetracker/results/DLIB/labels/test/",["l_iris", "l_pupil", "r_iris", "r_pupil"])
-    
+            comparator = Comparator(TEST_LABELS_PATH, DLIB_RESULTS_PATH,CLASS_NAMES)
+            comparator.evaluate()
         
 
 

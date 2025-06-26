@@ -345,17 +345,23 @@ class EyeDlib():
             left_iris, left_pupil = list(
                 self.make_iris_bbox(lx1, ly1, lx2, ly2, gray, sample))
             if not left_iris or not left_pupil:
-                continue
+                left_iris = [4,0,0,0,0]
+                left_pupil = [4,0,0,0,0]
+            else:
+                left_iris.insert(0, 0)
+                left_pupil.insert(0, 1)
+
             right_iris, right_pupil = list(
                 self.make_iris_bbox(rx1, ry1, rx2, ry2, gray, sample))
             if not right_iris or not right_pupil:
-                continue
+                right_iris = [4,0,0,0,0]
+                right_pupil = [4,0,0,0,0]
 
-            left_iris.insert(0, 0)
-            left_pupil.insert(0, 1)
+            else:
 
-            right_iris.insert(0, 2)
-            right_pupil.insert(0, 3)
+                right_iris.insert(0, 2)
+                right_pupil.insert(0, 3)
+
             full_list = [left_iris, left_pupil, right_iris, right_pupil]
             to_write = []
             for elem in full_list:
