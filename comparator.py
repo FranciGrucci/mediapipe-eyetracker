@@ -64,7 +64,8 @@ class Comparator():
                     else:
                         boxes.append(False)
 
-                
+        if(not len(boxes) == 4):
+            print(txt_path)
         return np.array(classes),boxes
 
 
@@ -166,7 +167,7 @@ class Comparator():
             
             
         if y_true_all and y_pred_all:
-            cm = confusion_matrix(y_true_all, y_pred_all,normalize="pred")
+            cm = confusion_matrix(y_true_all, y_pred_all)#,normalize="pred")
             disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=self.class_names)
             disp.plot(xticks_rotation=45, cmap='Blues')
             plt.title("Confusion Matrix")
