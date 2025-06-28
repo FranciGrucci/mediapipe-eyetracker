@@ -2,7 +2,6 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 import torch
-from utilities import YOLO_FACE_PT,YOLO_EYE_PT
 
 class DualYOLOEyeDetector:
     def __init__(self, face_model_path, eye_model_path):

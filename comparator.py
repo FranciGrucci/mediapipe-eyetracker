@@ -1,24 +1,23 @@
 import os
 import glob
 import numpy as np
-import torch
-from ultralytics.utils.metrics import box_iou, ap_per_class
-from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
-import matplotlib.pyplot as plt
-import time
 from tqdm import tqdm
-from sklearn.metrics import classification_report
 from sklearn.metrics import mean_squared_error
-import time
 from PIL import Image
 
 
 class Comparator():
-    def __init__(self, gt_dir, pred_dir, image_dir, class_names=None):
+    def __init__(self, gt_dir, pred_dir, image_dir):
+        """Comparator init function
+
+        Args:
+            gt_dir (str): Ground truth labels .txt directory
+            pred_dir (str): Predictions labels .txt directory
+            image_dir (str): Test image dir
+        """
         self.gt_dir = gt_dir
         self.pred_dir = pred_dir
         self.image_dir = image_dir
-        self.class_names = class_names
 
     def bbox_to_center(self, bboxes):
         """Return the center of the bounding box
@@ -27,21 +26,18 @@ class Comparator():
             bbox (List[float]): List of bounding box values
 
         Returns:
-            (x,y): center coordinates    
+            [(x,y)]: List of center coordinates    
         """
         centers = []
-        # print("\n BOXES",bboxes)
         for bbox in bboxes:
             if bbox:
                 x_min, y_min, width, height = bbox
-                # print(bbox)
                 x_center = x_min + width / 2
                 y_center = y_min + height / 2
                 centers.append([x_center, y_center])
             else:
                 centers.append(None)
-        # print("\n CENTERS",centers)
-        # time.sleep(4)
+
         return centers
 
     def yolo_to_pixel_coords(self, yolo_coords, img_height, img_width):
@@ -96,7 +92,9 @@ class Comparator():
                 else:
 
                     boxes.append(parts[1:])
-
+        if len(boxes) != 4 or len(boxes) != 4:
+            print(
+                f"Warning: not 4 lines in  {txt_path}")
         return np.array(classes), boxes
 
     def get_image_shape(self, img_path):
@@ -110,7 +108,6 @@ class Comparator():
             tuple: (height, width) of the image
         """
 
-        # Try with PIL first (supports more formats)
         with Image.open(img_path) as img:
             width, height = img.size
             return height, width
@@ -127,15 +124,15 @@ class Comparator():
         """
         base_name = os.path.splitext(txt_filename)[0]
 
-        # Common image extensions
-        extensions = ['.jpg']  # , '.jpeg', '.png', '.bmp', '.tiff', '.tif']
+        extensions = '.jpg'  # , '.jpeg', '.png', '.bmp', '.tiff', '.tif']
 
-        for ext in extensions:
-            img_path = os.path.join(self.image_dir, base_name + ext)
-            if os.path.exists(img_path):
-                return img_path
+        img_path = os.path.join(self.image_dir, base_name + extensions)
+        if os.path.exists(img_path):
+            return img_path
 
-        return None
+        else:
+
+            return None
 
     def evaluate(self):
         """Perform the comparison between all the .txt in ground truth folder and prediction folder
@@ -178,28 +175,26 @@ class Comparator():
         for label_path in tqdm(gt_files):
             img_id = os.path.basename(label_path)
             img_path = self.find_corresponding_image(img_id)
-            
             if img_path is None:
                 print(f"Warning: No corresponding image found for {img_id}")
                 continue
-            
+
             pred_path = os.path.join(self.pred_dir, img_id)
             if not os.path.exists(pred_path):
                 continue
-            
+
             img_height, img_width = self.get_image_shape(img_path)
-            
+
             if img_height is None or img_width is None:
                 print(
                     f"Warning: Could not get image dimensions for {img_path}")
                 continue
-            
+
             gt_class_id, gt_boxes_norm = self.read_class_id(label_path)
 
             if len(gt_class_id) == 0:
-                # print("VUOTO")
                 continue
-            
+
             gt_boxes_pixel = []
 
             for box_norm in gt_boxes_norm:
@@ -211,9 +206,8 @@ class Comparator():
 
                     gt_boxes_pixel.append(None)
 
-            
-
             pred_class_id, pred_boxes_norm = self.read_class_id(pred_path)
+
             # Convert predictions to pixel coordinates
             pred_boxes_pixel = []
 
@@ -225,52 +219,49 @@ class Comparator():
                 else:
                     pred_boxes_pixel.append(None)
 
-            # print("PREDICTION")
-
             pred_center = self.bbox_to_center(pred_boxes_pixel)
-            # print("TRUE LABEL")
+
             gt_center = self.bbox_to_center(gt_boxes_pixel)
 
             for i in range(len(pred_center)):
                 if not pred_center[i]:
                     if (i == 0):
-                        stats["missed"]["left_iris"]+= 1
+                        stats["missed"]["left_iris"] += 1
                     elif (i == 1):
-                        stats["missed"]["left_pupil"]+= 1
+                        stats["missed"]["left_pupil"] += 1
                     elif (i == 2):
-                        stats["missed"]["right_iris"]+= 1
+                        stats["missed"]["right_iris"] += 1
                     else:
-                        stats["missed"]["right_pupil"]+= 1
+                        stats["missed"]["right_pupil"] += 1
 
                 else:
 
                     if (i == 0):
                         stats["left_iris"]["true"].append(gt_center[i])
-                        stats["left_iris"]["predictions"].append(pred_center[i])
+                        stats["left_iris"]["predictions"].append(
+                            pred_center[i])
                     elif (i == 1):
                         stats["left_pupil"]["true"].append(gt_center[i])
-                        stats["left_pupil"]["predictions"].append(pred_center[i])
+                        stats["left_pupil"]["predictions"].append(
+                            pred_center[i])
 
                     elif (i == 2):
                         stats["right_iris"]["true"].append(gt_center[i])
-                        stats["right_iris"]["predictions"].append(pred_center[i])
+                        stats["right_iris"]["predictions"].append(
+                            pred_center[i])
                     else:
                         stats["right_pupil"]["true"].append(gt_center[i])
-                        stats["right_pupil"]["predictions"].append(pred_center[i])
+                        stats["right_pupil"]["predictions"].append(
+                            pred_center[i])
 
-
-        
-        
         print("\n LEFT IRIS", mean_squared_error(stats["left_iris"]["true"],
-                stats["left_iris"]["predictions"], multioutput="raw_values"))
+                                                 stats["left_iris"]["predictions"], multioutput="raw_values"))
         print("\n LEFT PUPIL", mean_squared_error(stats["left_pupil"]["true"],
-                stats["left_pupil"]["predictions"], multioutput="raw_values"))
+                                                  stats["left_pupil"]["predictions"], multioutput="raw_values"))
         print("\n RIGHT IRIS", mean_squared_error(stats["right_iris"]["true"],
-                stats["right_iris"]["predictions"], multioutput="raw_values"))
+                                                  stats["right_iris"]["predictions"], multioutput="raw_values"))
         print("\n RIGHT PUPIL", mean_squared_error(stats["right_pupil"]["true"],
-                stats["right_pupil"]["predictions"], multioutput="raw_values"))
-        
-        print("Left iris misses", stats["missed"]["left_iris"],"Left pupil misses", stats["missed"]["left_pupil"], "Right IRIS misses",
-                stats["missed"]["right_iris"],"Right pupil misses", stats["missed"]["right_pupil"],)
+                                                   stats["right_pupil"]["predictions"], multioutput="raw_values"))
 
-        
+        print("Left iris misses", stats["missed"]["left_iris"], "Left pupil misses", stats["missed"]["left_pupil"], "Right IRIS misses",
+              stats["missed"]["right_iris"], "Right pupil misses", stats["missed"]["right_pupil"],)
