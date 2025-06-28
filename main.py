@@ -150,7 +150,7 @@ def main():
 
             # process_all_txts(INPUT_DIR)
             
-            comparator = Comparator("/home/bruno/Desktop/mediapipe-eyetracker/annotate/labels/test", "/home/bruno/Desktop/mediapipe-eyetracker/runs/detect/val2/labels_try",CLASS_NAMES)
+            comparator = Comparator("/home/bruno/Desktop/mediapipe-eyetracker/annotate/labels/test", "/home/bruno/Desktop/mediapipe-eyetracker/runs/detect/val2/labels_try","/home/bruno/Desktop/mediapipe-eyetracker/annotate/images/test",CLASS_NAMES)
             comparator.evaluate()
         if args.model ==  "dlib":
             comparator = Comparator(TEST_LABELS_PATH, DLIB_RESULTS_PATH,CLASS_NAMES)
