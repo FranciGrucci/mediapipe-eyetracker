@@ -336,3 +336,353 @@ def automatic_labelling(path,square_bbox=False):
 
     write_dataset_yaml(path+"/", ["l_iris", "l_pupil", "r_iris", "r_pupil"])
     print("YAML CREATED")
+
+
+def automatic_video_labelling(video_path, output_labels_path, square_bbox=False, save_frames=False, frames_output_path=None):
+    """Automatically label a video by detecting eyes with mediapipe and creating bounding boxes in YOLO format for each frame
+
+    Args:
+        video_path (str): Path to input video file
+        output_labels_path (str): Path to directory where label files will be saved
+        square_bbox (bool, optional): Ensure square bounding boxes if True. Defaults to False.
+        save_frames (bool, optional): Whether to save frame images. Defaults to False.
+        frames_output_path (str, optional): Path to save frame images if save_frames is True. Defaults to None.
+    
+    Returns:
+        dict: Statistics about the labeling process (total_frames, successful_detections, failed_detections)
+    """
+    import cv2
+    import os
+    import mediapipe as mp
+    from mediapipe.tasks import python
+    from mediapipe.tasks.python import vision
+    from tqdm import tqdm
+    from const import MODEL_PATH, PUPIL_SCALE_FACTOR
+    
+    # Create output directory
+    os.makedirs(output_labels_path, exist_ok=True)
+    if save_frames and frames_output_path:
+        os.makedirs(frames_output_path, exist_ok=True)
+    
+    # Initialize MediaPipe detector
+    base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+    options = vision.FaceLandmarkerOptions(base_options=base_options,
+                                           output_face_blendshapes=True,
+                                           output_facial_transformation_matrixes=True,
+                                           num_faces=1)
+    detector = vision.FaceLandmarker.create_from_options(options)
+    
+    # Open video
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        raise ValueError(f"Could not open video file: {video_path}")
+    
+    # Get video properties
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    
+    print(f"Processing video: {video_path}")
+    print(f"Total frames: {total_frames}, FPS: {fps}")
+    
+    successful_detections = 0
+    failed_detections = 0
+    frame_count = 0
+    
+    # Process each frame
+    with tqdm(total=total_frames, desc="Processing frames") as pbar:
+        while True:
+            ret, frame = cap.read()
+            if not ret:
+                break
+            
+            # Convert BGR to RGB for MediaPipe
+            rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            
+            # Create MediaPipe Image
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+            
+            try:
+                # Detect face landmarks
+                detection_result = detector.detect(mp_image)
+                
+                # Get eye landmarks
+                eye_landmark = get_eye_landmarks(rgb_frame, detection_result, PUPIL_SCALE_FACTOR)
+                
+                if eye_landmark:
+                    # Generate YOLO labels
+                    yolo_labels = generate_yolo_labels(eye_landmark, rgb_frame.shape, square_bbox)
+                    
+                    # Save labels to file
+                    label_filename = f"frame_{frame_count:06d}.txt"
+                    label_path = os.path.join(output_labels_path, label_filename)
+                    save_yolo_labels_to_file(yolo_labels, label_path)
+                    
+                    # Optionally save frame image
+                    if save_frames and frames_output_path:
+                        frame_filename = f"frame_{frame_count:06d}.jpg"
+                        frame_path = os.path.join(frames_output_path, frame_filename)
+                        cv2.imwrite(frame_path, frame)
+                    
+                    successful_detections += 1
+                else:
+                    failed_detections += 1
+                    
+            except Exception as e:
+                print(f"Error processing frame {frame_count}: {e}")
+                failed_detections += 1
+            
+            frame_count += 1
+            pbar.update(1)
+    
+    # Release video capture
+    cap.release()
+    
+    # Print statistics
+    print(f"\nLabeling completed!")
+    print(f"Total frames processed: {frame_count}")
+    print(f"Successful detections: {successful_detections}")
+    print(f"Failed detections: {failed_detections}")
+    print(f"Success rate: {successful_detections/frame_count*100:.2f}%")
+    
+    return {
+        'total_frames': frame_count,
+        'successful_detections': successful_detections,
+        'failed_detections': failed_detections,
+        'success_rate': successful_detections/frame_count*100 if frame_count > 0 else 0
+    }
+
+
+
+def draw_eye_landmarks_on_frame(frame, eye_landmark_dict):
+    """Draw eye landmarks and bounding boxes on a frame
+    
+    Args:
+        frame (numpy.ndarray): Input frame (BGR format)
+        eye_landmark_dict (dict): Dictionary containing eye landmarks
+        
+    Returns:
+        numpy.ndarray: Annotated frame
+    """
+    import cv2
+    
+    if not eye_landmark_dict:
+        return frame
+    
+    annotated_frame = frame.copy()
+    
+    # Colors for different elements (BGR format)
+    colors = {
+        'left_iris': (255, 0, 0),      # Blue
+        'right_iris': (0, 255, 0),     # Green  
+        'left_pupil': (0, 0, 255),     # Red
+        'right_pupil': (255, 0, 255),  # Magenta
+        'centers': (0, 255, 255)       # Yellow
+    }
+    
+    # Draw iris landmarks and bounding boxes
+    if eye_landmark_dict.get('left_iris_landmarks'):
+        points = eye_landmark_dict['left_iris_landmarks']
+        # Draw landmarks
+        # for point in points:
+        #     cv2.circle(annotated_frame, point, 1, colors['left_iris'], -1)
+        # Draw bounding box
+        x_coords = [p[0] for p in points]
+        y_coords = [p[1] for p in points]
+        x_min, x_max = min(x_coords), max(x_coords)
+        y_min, y_max = min(y_coords), max(y_coords)
+        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['left_iris'], 1)
+        #cv2.putText(annotated_frame, 'L_IRIS', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['left_iris'], 1)
+    
+    if eye_landmark_dict.get('right_iris_landmarks'):
+        points = eye_landmark_dict['right_iris_landmarks']
+        # Draw landmarks
+        # for point in points:
+        #     cv2.circle(annotated_frame, point, 2, colors['right_iris'], -1)
+        # Draw bounding box
+        x_coords = [p[0] for p in points]
+        y_coords = [p[1] for p in points]
+        x_min, x_max = min(x_coords), max(x_coords)
+        y_min, y_max = min(y_coords), max(y_coords)
+        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['right_iris'], 1)
+        #cv2.putText(annotated_frame, 'R_IRIS', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['right_iris'], 1)
+    
+    # Draw pupil landmarks and bounding boxes
+    if eye_landmark_dict.get('left_pupil_landmarks'):
+        points = eye_landmark_dict['left_pupil_landmarks']
+        # Draw landmarks
+        # for point in points:
+        #     cv2.circle(annotated_frame, point, 1, colors['left_pupil'], -1)
+        # Draw bounding box
+        x_coords = [p[0] for p in points]
+        y_coords = [p[1] for p in points]
+        x_min, x_max = min(x_coords), max(x_coords)
+        y_min, y_max = min(y_coords), max(y_coords)
+        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['left_pupil'], 1)
+        #cv2.putText(annotated_frame, 'L_PUPIL', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['left_pupil'], 1)
+    
+    if eye_landmark_dict.get('right_pupil_landmarks'):
+        points = eye_landmark_dict['right_pupil_landmarks']
+        # Draw landmarks
+        # for point in points:
+        #     cv2.circle(annotated_frame, point,1, colors['right_pupil'], -1)
+        # Draw bounding box
+        x_coords = [p[0] for p in points]
+        y_coords = [p[1] for p in points]
+        x_min, x_max = min(x_coords), max(x_coords)
+        y_min, y_max = min(y_coords), max(y_coords)
+        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['right_pupil'], 1)
+        #cv2.putText(annotated_frame, 'R_PUPIL', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['right_pupil'], 1)
+    
+    # Draw iris centers
+    if eye_landmark_dict.get('left_iris_center'):
+        center = eye_landmark_dict['left_iris_center']
+        cv2.circle(annotated_frame, center, 1, colors['centers'], -1)
+        #cv2.putText(annotated_frame, 'L_CENTER', (center[0]+5, center[1]-5), cv2.FONT_HERSHEY_SIMPLEX, 0.4, colors['centers'], 1)
+    
+    if eye_landmark_dict.get('right_iris_center'):
+        center = eye_landmark_dict['right_iris_center']
+        cv2.circle(annotated_frame, center, 1, colors['centers'], -1)
+        #cv2.putText(annotated_frame, 'R_CENTER', (center[0]+5, center[1]-5), cv2.FONT_HERSHEY_SIMPLEX, 0.4, colors['centers'], 1)
+    
+    return annotated_frame
+
+def visualize_video_with_mediapipe(video_path, window_name="MediaPipe Eye Detection", show_fps=True):
+    """Visualize video with live MediaPipe eye detection and labeling
+    
+    Args:
+        video_path (str): Path to input video file
+        window_name (str): Name of the display window
+        show_fps (bool): Whether to display FPS counter
+        
+    Controls:
+        - Press 'q' to quit
+        - Press 'p' to pause/unpause
+        - Press 's' to save current frame
+        - Press 'r' to reset to beginning
+    """
+    import cv2
+    import mediapipe as mp
+    from mediapipe.tasks import python
+    from mediapipe.tasks.python import vision
+    import time
+    from const import MODEL_PATH, PUPIL_SCALE_FACTOR
+    
+    # Initialize MediaPipe detector
+    base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+    options = vision.FaceLandmarkerOptions(base_options=base_options,
+                                           output_face_blendshapes=True,
+                                           output_facial_transformation_matrixes=True,
+                                           num_faces=1)
+    detector = vision.FaceLandmarker.create_from_options(options)
+    
+    # Open video
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        raise ValueError(f"Could not open video file: {video_path}")
+    
+    # Get video properties
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    
+    print(f"Video properties: {frame_width}x{frame_height}, {fps} FPS, {total_frames} frames")
+    print("Controls:")
+    print("- Press 'q' to quit")
+    print("- Press 'p' to pause/unpause")
+    print("- Press 's' to save current frame")
+    print("- Press 'r' to reset to beginning")
+    
+    # Initialize variables
+    paused = False
+    frame_count = 0
+    detection_count = 0
+    start_time = time.time()
+    
+    while True:
+        if not paused:
+            ret, frame = cap.read()
+            if not ret:
+                print("End of video reached")
+                break
+            
+            frame_count += 1
+            current_frame = frame.copy()
+            
+            # Convert BGR to RGB for MediaPipe
+            rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+            
+            try:
+                # Detect face landmarks
+                detection_result = detector.detect(mp_image)
+                
+                # Get eye landmarks
+                eye_landmark = get_eye_landmarks(rgb_frame, detection_result, PUPIL_SCALE_FACTOR)
+                
+                if eye_landmark:
+                    # Draw landmarks on frame
+                    current_frame = draw_eye_landmarks_on_frame(current_frame, eye_landmark)
+                    detection_count += 1
+                    
+                    # Add detection status
+                    cv2.putText(current_frame, "DETECTED", (10, 30), 
+                              cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+                else:
+                    cv2.putText(current_frame, "NO DETECTION", (10, 30), 
+                              cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+                    
+            except Exception as e:
+                cv2.putText(current_frame, f"ERROR: {str(e)[:50]}", (10, 30), 
+                          cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+            
+            # Add frame info
+            cv2.putText(current_frame, f"Frame: {frame_count}/{total_frames}", (10, frame_height - 60), 
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+            cv2.putText(current_frame, f"Detections: {detection_count}", (10, frame_height - 30), 
+                       cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+            
+            # Add FPS counter
+            if show_fps and frame_count > 0:
+                elapsed_time = time.time() - start_time
+                current_fps = frame_count / elapsed_time
+                cv2.putText(current_frame, f"FPS: {current_fps:.1f}", (frame_width - 150, 30), 
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        
+        # Display frame
+        cv2.imshow(window_name, current_frame)
+        
+        # Handle key presses
+        key = cv2.waitKey(1) & 0xFF
+        
+        if key == ord('q'):
+            break
+        elif key == ord('p'):
+            paused = not paused
+            print(f"{'Paused' if paused else 'Resumed'}")
+        elif key == ord('s'):
+            # Save current frame
+            save_path = f"saved_frame_{frame_count:06d}.jpg"
+            cv2.imwrite(save_path, current_frame)
+            print(f"Frame saved as: {save_path}")
+        elif key == ord('r'):
+            # Reset to beginning
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            frame_count = 0
+            detection_count = 0
+            start_time = time.time()
+            paused = False
+            print("Video reset to beginning")
+    
+    # Cleanup
+    cap.release()
+    cv2.destroyAllWindows()
+    
+    # Print final statistics
+    elapsed_time = time.time() - start_time
+    print(f"\nPlayback completed:")
+    print(f"Total frames processed: {frame_count}")
+    print(f"Successful detections: {detection_count}")
+    print(f"Detection rate: {detection_count/frame_count*100:.2f}%")
+    print(f"Average FPS: {frame_count/elapsed_time:.2f}")
+

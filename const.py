@@ -17,16 +17,26 @@ YOLO_CHECKPOINT = "yolov9s.pt"
 YOLO_FACE_PT = os.path.join(PATH,"models","dual_weights","face.pt")
 YOLO_EYE_PT = os.path.join(PATH,"models","dual_weights","eye.pt")
 
-
+FILTER_INPUT_DIR = ""
+INPUT_VIDEO = os.path.join(PATH,"demo.mp4")
 models_test_labels_path = {
     "mediapipe":
         {
             # uncropped test set
             "labels": os.path.join(PATH, "annotate", "labels", "test"),
-            "images": os.path.join(PATH, "annotate", "images", "test")
+            "images": os.path.join(PATH, "annotate", "images", "test"),
+            "labels_video": os.path.join(PATH, "results", "MEDIAPIPE", "labels_video")
         },
-        "dlib":  os.path.join(PATH, "results", "DLIB", "labels", "test"),
-        "dual":  os.path.join(PATH, "results", "DUAL", "labels")
+        "dlib":
+        {
+            "labels":os.path.join(PATH, "results", "DLIB", "labels", "test"),
+            "labels_video": os.path.join(PATH, "results", "DLIB", "labels_video")
+        },
+        "dual":
+        {
+            "labels":  os.path.join(PATH, "results", "DUAL", "labels"),
+            "labels_video": os.path.join(PATH, "results", "DUAL", "labels_video")
+        }
 }
 
 

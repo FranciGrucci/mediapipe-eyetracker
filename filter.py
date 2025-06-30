@@ -96,6 +96,6 @@ def process_all_txts(input_dir):
 #   model = YOLO(YOLO_EYE_PT)
 #   model.val(data=DATASET_PATH + "/data.yaml", split="test", save_txt=True, save_conf=True)
 
-INPUT_DIR = ""  # ← Set this to the correct path before running
+# INPUT_DIR = "/home/bruno/Desktop/mediapipe-eyetracker/2025-06-29 18-22-06_predictions"  # ← Set this to the correct path before running
 
-process_all_txts(INPUT_DIR)
+# process_all_txts(INPUT_DIR)

@@ -15,7 +15,7 @@ from tqdm import tqdm
 from eye_dlib import EyeDlib
 from comparator import Comparator
 import os
-
+import filter
 
 def main():
     parser = argparse.ArgumentParser(description="Training main")
@@ -31,9 +31,10 @@ def main():
 
     parser.add_argument("--sample_id", type=str,
                         help="Sample id to predict")
+    parser.add_argument('--video', action='store_true', help='Flag for video labelling')
 
     args = parser.parse_args()
-
+    
     if args.mode == 'visualize':
         if args.sample_id and args.set:
 
@@ -70,25 +71,49 @@ def main():
             dual.view_from_webcam()
 
     elif args.mode == "auto_label":
+        if not args.video:
+            if args.model == "dlib":
 
-        if args.model == "dlib":
+                eye_dlib = EyeDlib()
+                for image in tqdm(os.listdir(models_test_labels_path["mediapipe"]["images"])):
+                    eye_dlib.predict(models_test_labels_path["mediapipe"]["images"] + "/" + image,
+                                    models_test_labels_path["dlib"]["labels"] + image.split(".")[0]+".txt")
+            elif args.model == "dual":
+                model = YOLO(YOLO_EYE_PT)
+                model.val(data=DATASET_PATH + "/data.yaml", split="test", save_txt=True, save_conf=True)# ← Set this to the correct path before running
 
-            eye_dlib = EyeDlib()
-            for image in tqdm(os.listdir(models_test_labels_path["mediapipe"]["images"])):
-                eye_dlib.predict(models_test_labels_path["mediapipe"]["images"] + "/" + image,
-                                 models_test_labels_path["dlib"] + image.split(".")[0]+".txt")
+                filter.process_all_txts(FILTER_INPUT_DIR)
+            
+            else: #Mediapipe
+                utilities.automatic_labelling(DATASET_PATH, SQUARE_BBOX)
+        else:
+            if args.model == "dlib":
+                eye_dlib = EyeDlib()
+                eye_dlib.process_video(INPUT_VIDEO, "output_video.mp4",save_labels=True,labels_dir=models_test_labels_path["dlib"]["labels_video"])
 
-        else: #Mediapipe
-            utilities.automatic_labelling(DATASET_PATH, SQUARE_BBOX)
+
+            elif args.model == "dual":
+                detector =  DualYOLOEyeDetector(YOLO_FACE_PT, YOLO_EYE_PT)
+                detector.process_video(input_video_path=INPUT_VIDEO,output_video_path=None,show_preview=False,save_txt=True,txt_output_dir=models_test_labels_path["dual"]["labels_video"])
+                filter.process_all_txts(models_test_labels_path["dual"]["labels_video"])
+            else:
+                stats = utilities.automatic_video_labelling(
+                    video_path=INPUT_VIDEO,
+                    output_labels_path="/home/bruno/Desktop/mediapipe-eyetracker/results/MEDIAPIPE",
+                    square_bbox=False,
+                    save_frames=False,  # Set to True if you want to save frame images
+                    frames_output_path=None
+                )
+                
 
     elif args.mode == "compare":
         if args.model == "dual":
             comparator = Comparator(models_test_labels_path["mediapipe"]["labels"],
-                                    models_test_labels_path["dual"], models_test_labels_path["mediapipe"]["images"])
+                                    models_test_labels_path["dual"]["labels"], models_test_labels_path["mediapipe"]["images"])
             comparator.evaluate()
         if args.model == "dlib":
             comparator = Comparator(
-                models_test_labels_path["mediapipe"]["labels"], models_test_labels_path["dlib"])
+                models_test_labels_path["mediapipe"]["labels"], models_test_labels_path["dlib"]["labels"])
             comparator.evaluate()
 
     else:  # args.mode == "train"

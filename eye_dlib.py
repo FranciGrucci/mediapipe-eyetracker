@@ -363,3 +363,214 @@ class EyeDlib():
                     f"{elem[0]} {' '.join([str(round(v, 6)) for v in elem[1:]])}")
             utilities.save_yolo_labels_to_file(to_write, output)
             # self.draw_eye_bboxes(sample,[left_iris,left_pupil,right_iris,right_pupil]) #Uncomment for debug purposes
+    def process_video(self, input_video_path, output_video_path=None, show_preview=True, save_labels=False, labels_dir=None):
+        """Process a video file to detect iris and pupil in each frame
+        
+        Args:
+            input_video_path (str): Path to the input video file
+            output_video_path (str, optional): Path to save the output video with annotations. Defaults to None.
+            show_preview (bool, optional): Whether to display the video during processing. Defaults to True.
+            save_labels (bool, optional): Whether to save YOLO format labels for each frame. Defaults to False.
+            labels_dir (str, optional): Directory to save label files when save_labels is True. Defaults to None.
+        
+        Returns:
+            bool: True if processing completed successfully, False otherwise
+        
+        Example:
+            eye_detector = EyeDlib()
+            
+            # Process video with preview only
+            eye_detector.process_video("input_video.mp4")
+            
+            # Process and save annotated video
+            eye_detector.process_video("input_video.mp4", "output_video.mp4")
+            
+            # Process and save both video and labels
+            eye_detector.process_video("input_video.mp4", "output_video.mp4", 
+                                    save_labels=True, labels_dir="labels/")
+        """
+        import os
+        
+        # Check if input video exists
+        if not os.path.exists(input_video_path):
+            print(f"Error: Input video file '{input_video_path}' not found.")
+            return False
+        
+        # Open input video
+        cap = cv2.VideoCapture(input_video_path)
+        if not cap.isOpened():
+            print(f"Error: Could not open video file '{input_video_path}'.")
+            return False
+        
+        # Get video properties
+        fps = int(cap.get(cv2.CAP_PROP_FPS))
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        
+        print(f"Processing video: {input_video_path}")
+        print(f"Resolution: {width}x{height}, FPS: {fps}, Total frames: {total_frames}")
+        
+        # Setup video writer if output path is provided
+        out = None
+        if output_video_path:
+            fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+            out = cv2.VideoWriter(output_video_path, fourcc, fps, (width, height))
+            if not out.isOpened():
+                print(f"Error: Could not create output video file '{output_video_path}'.")
+                cap.release()
+                return False
+        
+        # Create labels directory if needed
+        if save_labels and labels_dir:
+            os.makedirs(labels_dir, exist_ok=True)
+        
+        frame_count = 0
+        successful_detections = 0
+        
+        # FPS counter variables
+        fps_counter = 0
+        fps_start_time = cv2.getTickCount()
+        current_fps = 0
+        
+        try:
+            while True:
+                ret, frame = cap.read()
+                if not ret:
+                    break
+                
+                frame_count += 1
+                fps_counter += 1
+                
+                # Calculate FPS every 30 frames
+                if fps_counter >= 30:
+                    fps_end_time = cv2.getTickCount()
+                    time_elapsed = (fps_end_time - fps_start_time) / cv2.getTickFrequency()
+                    current_fps = fps_counter / time_elapsed
+                    fps_counter = 0
+                    fps_start_time = cv2.getTickCount()
+                
+                # Convert to grayscale for processing
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                
+                # Detect faces
+                faces = self.hog_face_detector(gray)
+                
+                # Process each face (usually just one)
+                for face in faces:
+                    face_landmarks = self.dlib_facelandmark(gray, face)
+                    
+                    # Eye landmark indices
+                    left_eye_points = [36, 37, 38, 39, 40, 41]
+                    right_eye_points = [42, 43, 44, 45, 46, 47]
+                    
+                    try:
+                        # Get eye regions
+                        lx1, ly1, lx2, ly2 = self.get_eye_region(
+                            left_eye_points, face_landmarks, frame)
+                        rx1, ry1, rx2, ry2 = self.get_eye_region(
+                            right_eye_points, face_landmarks, frame)
+                        
+                        # Detect iris and pupil in both eyes
+                        left_iris = self.detect_iris(lx1, ly1, lx2, ly2, gray, frame)
+                        right_iris = self.detect_iris(rx1, ry1, rx2, ry2, gray, frame)
+                        
+                        # Draw annotations on frame
+                        self.draw_iris_and_pupil(lx1, ly1, lx2, ly2, frame, left_iris)
+                        self.draw_iris_and_pupil(rx1, ry1, rx2, ry2, frame, right_iris)
+                        
+                        # Optional: Draw eye bounding boxes
+                        cv2.rectangle(frame, (lx1, ly1), (lx2, ly2), (255, 0, 0), 1)
+                        cv2.rectangle(frame, (rx1, ry1), (rx2, ry2), (255, 0, 0), 1)
+                        
+                        # Save labels if requested
+                        if save_labels and labels_dir:
+                            left_iris_bbox, left_pupil_bbox = self.make_iris_yolo_bbox(
+                                lx1, ly1, lx2, ly2, gray, frame)
+                            right_iris_bbox, right_pupil_bbox = self.make_iris_yolo_bbox(
+                                rx1, ry1, rx2, ry2, gray, frame)
+                            
+                            # Prepare YOLO format labels
+                            labels = []
+                            
+                            # Left eye
+                            if left_iris_bbox and left_pupil_bbox:
+                                left_iris_label = [0] + list(left_iris_bbox)
+                                left_pupil_label = [1] + list(left_pupil_bbox)
+                                labels.extend([left_iris_label, left_pupil_label])
+                            else:
+                                labels.extend([[4, 0, 0, 0, 0], [4, 0, 0, 0, 0]])
+                            
+                            # Right eye
+                            if right_iris_bbox and right_pupil_bbox:
+                                right_iris_label = [2] + list(right_iris_bbox)
+                                right_pupil_label = [3] + list(right_pupil_bbox)
+                                labels.extend([right_iris_label, right_pupil_label])
+                            else:
+                                labels.extend([[4, 0, 0, 0, 0], [4, 0, 0, 0, 0]])
+                            
+                            # Save labels to file
+                            label_filename = f"frame_{frame_count:06d}.txt"
+                            label_path = os.path.join(labels_dir, label_filename)
+                            to_write = []
+                            for label in labels:
+                                to_write.append(
+                                    f"{label[0]} {' '.join([str(round(v, 6)) for v in label[1:]])}")
+                            utilities.save_yolo_labels_to_file(to_write, label_path)
+                        
+                        successful_detections += 1
+                        
+                    except Exception as e:
+                        print(f"Error processing frame {frame_count}: {e}")
+                
+                # Add frame counter and FPS to the image
+                cv2.putText(frame, f"Frame: {frame_count}/{total_frames}", 
+                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                cv2.putText(frame, f"FPS: {current_fps:.1f}", 
+                        (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                
+                # Show preview if requested
+                if show_preview:
+                    cv2.imshow("Video Processing - Iris Detection", frame)
+                    key = cv2.waitKey(1) & 0xFF
+                    if key == 27:  # ESC key to stop
+                        print("Processing stopped by user.")
+                        break
+                    elif key == ord(' '):  # Space to pause
+                        print("Paused. Press any key to continue...")
+                        cv2.waitKey(0)
+                
+                # Write frame to output video
+                if out:
+                    out.write(frame)
+                
+                # Print progress every 30 frames
+                if frame_count % 30 == 0:
+                    progress = (frame_count / total_frames) * 100
+                    print(f"Progress: {progress:.1f}% ({frame_count}/{total_frames} frames)")
+        
+        except KeyboardInterrupt:
+            print("\nProcessing interrupted by user.")
+        
+        finally:
+            # Clean up
+            cap.release()
+            if out:
+                out.release()
+            if show_preview:
+                cv2.destroyAllWindows()
+        
+        # Print summary
+        print(f"\nProcessing completed!")
+        print(f"Total frames processed: {frame_count}")
+        print(f"Successful detections: {successful_detections}")
+        print(f"Detection rate: {(successful_detections/frame_count)*100:.1f}%")
+        print(f"Average processing FPS: {current_fps:.1f}")
+        
+        if output_video_path:
+            print(f"Annotated video saved to: {output_video_path}")
+        
+        if save_labels and labels_dir:
+            print(f"Labels saved to directory: {labels_dir}")
+        
+        return True
