@@ -454,7 +454,7 @@ def automatic_video_labelling(video_path, output_labels_path, square_bbox=False,
 
 
 def draw_eye_landmarks_on_frame(frame, eye_landmark_dict):
-    """Draw eye landmarks and bounding boxes on a frame
+    """Draw eye landmarks and bounding circles on a frame
     
     Args:
         frame (numpy.ndarray): Input frame (BGR format)
@@ -472,66 +472,90 @@ def draw_eye_landmarks_on_frame(frame, eye_landmark_dict):
     
     # Colors for different elements (BGR format)
     colors = {
-        'left_iris': (255, 0, 0),      # Blue
+        'left_iris': (0, 255, 0),      # Blue
         'right_iris': (0, 255, 0),     # Green  
         'left_pupil': (0, 0, 255),     # Red
         'right_pupil': (255, 0, 255),  # Magenta
         'centers': (0, 255, 255)       # Yellow
     }
     
-    # Draw iris landmarks and bounding boxes
+    # Draw iris landmarks and bounding circles
     if eye_landmark_dict.get('left_iris_landmarks'):
         points = eye_landmark_dict['left_iris_landmarks']
         # Draw landmarks
         # for point in points:
         #     cv2.circle(annotated_frame, point, 1, colors['left_iris'], -1)
-        # Draw bounding box
+        # Draw bounding circle
         x_coords = [p[0] for p in points]
         y_coords = [p[1] for p in points]
         x_min, x_max = min(x_coords), max(x_coords)
         y_min, y_max = min(y_coords), max(y_coords)
-        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['left_iris'], 1)
-        #cv2.putText(annotated_frame, 'L_IRIS', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['left_iris'], 1)
+        
+        # Calculate circle from bounding box
+        center_x = (x_min + x_max) // 2
+        center_y = (y_min + y_max) // 2
+        radius = max(x_max - x_min, y_max - y_min) // 2
+        
+        cv2.circle(annotated_frame, (center_x, center_y), radius, colors['left_iris'], 1)
+        #cv2.putText(annotated_frame, 'L_IRIS', (center_x, center_y-radius-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['left_iris'], 1)
     
     if eye_landmark_dict.get('right_iris_landmarks'):
         points = eye_landmark_dict['right_iris_landmarks']
         # Draw landmarks
         # for point in points:
         #     cv2.circle(annotated_frame, point, 2, colors['right_iris'], -1)
-        # Draw bounding box
+        # Draw bounding circle
         x_coords = [p[0] for p in points]
         y_coords = [p[1] for p in points]
         x_min, x_max = min(x_coords), max(x_coords)
         y_min, y_max = min(y_coords), max(y_coords)
-        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['right_iris'], 1)
-        #cv2.putText(annotated_frame, 'R_IRIS', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['right_iris'], 1)
+        
+        # Calculate circle from bounding box
+        center_x = (x_min + x_max) // 2
+        center_y = (y_min + y_max) // 2
+        radius = max(x_max - x_min, y_max - y_min) // 2
+        
+        cv2.circle(annotated_frame, (center_x, center_y), radius, colors['right_iris'], 1)
+        #cv2.putText(annotated_frame, 'R_IRIS', (center_x, center_y-radius-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['right_iris'], 1)
     
-    # Draw pupil landmarks and bounding boxes
+    # Draw pupil landmarks and bounding circles
     if eye_landmark_dict.get('left_pupil_landmarks'):
         points = eye_landmark_dict['left_pupil_landmarks']
         # Draw landmarks
         # for point in points:
         #     cv2.circle(annotated_frame, point, 1, colors['left_pupil'], -1)
-        # Draw bounding box
+        # Draw bounding circle
         x_coords = [p[0] for p in points]
         y_coords = [p[1] for p in points]
         x_min, x_max = min(x_coords), max(x_coords)
         y_min, y_max = min(y_coords), max(y_coords)
-        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['left_pupil'], 1)
-        #cv2.putText(annotated_frame, 'L_PUPIL', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['left_pupil'], 1)
+        
+        # Calculate circle from bounding box
+        center_x = (x_min + x_max) // 2
+        center_y = (y_min + y_max) // 2
+        radius = max(x_max - x_min, y_max - y_min) // 2
+        
+        cv2.circle(annotated_frame, (center_x, center_y), radius, colors['left_pupil'], 1)
+        #cv2.putText(annotated_frame, 'L_PUPIL', (center_x, center_y-radius-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['left_pupil'], 1)
     
     if eye_landmark_dict.get('right_pupil_landmarks'):
         points = eye_landmark_dict['right_pupil_landmarks']
         # Draw landmarks
         # for point in points:
         #     cv2.circle(annotated_frame, point,1, colors['right_pupil'], -1)
-        # Draw bounding box
+        # Draw bounding circle
         x_coords = [p[0] for p in points]
         y_coords = [p[1] for p in points]
         x_min, x_max = min(x_coords), max(x_coords)
         y_min, y_max = min(y_coords), max(y_coords)
-        cv2.rectangle(annotated_frame, (x_min, y_min), (x_max, y_max), colors['right_pupil'], 1)
-        #cv2.putText(annotated_frame, 'R_PUPIL', (x_min, y_min-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['right_pupil'], 1)
+        
+        # Calculate circle from bounding box
+        center_x = (x_min + x_max) // 2
+        center_y = (y_min + y_max) // 2
+        radius = max(x_max - x_min, y_max - y_min) // 2
+        
+        cv2.circle(annotated_frame, (center_x, center_y), radius, colors['right_pupil'], 1)
+        #cv2.putText(annotated_frame, 'R_PUPIL', (center_x, center_y-radius-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colors['right_pupil'], 1)
     
     # Draw iris centers
     if eye_landmark_dict.get('left_iris_center'):
@@ -546,25 +570,29 @@ def draw_eye_landmarks_on_frame(frame, eye_landmark_dict):
     
     return annotated_frame
 
-def visualize_video_with_mediapipe(video_path, window_name="MediaPipe Eye Detection", show_fps=True):
+def visualize_video_with_mediapipe(video_path, window_name="MediaPipe Eye Detection", show_fps=True, save_output=False, output_path=None):
     """Visualize video with live MediaPipe eye detection and labeling
     
     Args:
         video_path (str): Path to input video file
         window_name (str): Name of the display window
         show_fps (bool): Whether to display FPS counter
+        save_output (bool): Whether to save annotated video
+        output_path (str): Path for output video (optional, will auto-generate if None)
         
     Controls:
         - Press 'q' to quit
         - Press 'p' to pause/unpause
         - Press 's' to save current frame
         - Press 'r' to reset to beginning
+        - Press 'v' to toggle video recording on/off
     """
     import cv2
     import mediapipe as mp
     from mediapipe.tasks import python
     from mediapipe.tasks.python import vision
     import time
+    import os
     from const import MODEL_PATH, PUPIL_SCALE_FACTOR
     
     # Initialize MediaPipe detector
@@ -587,16 +615,39 @@ def visualize_video_with_mediapipe(video_path, window_name="MediaPipe Eye Detect
     frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     
     print(f"Video properties: {frame_width}x{frame_height}, {fps} FPS, {total_frames} frames")
+    
+    # Setup video writer if saving is enabled
+    video_writer = None
+    recording = save_output
+    
+    if save_output:
+        if output_path is None:
+            # Auto-generate output filename
+            base_name = os.path.splitext(os.path.basename(video_path))[0]
+            output_path = f"{base_name}_annotated.mp4"
+        
+        # Define codec and create VideoWriter
+        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        video_writer = cv2.VideoWriter(output_path, fourcc, fps, (frame_width, frame_height))
+        
+        if not video_writer.isOpened():
+            print(f"Warning: Could not open video writer for {output_path}")
+            recording = False
+        else:
+            print(f"Recording enabled: Output will be saved to {output_path}")
+    
     print("Controls:")
     print("- Press 'q' to quit")
     print("- Press 'p' to pause/unpause")
     print("- Press 's' to save current frame")
     print("- Press 'r' to reset to beginning")
+    print("- Press 'v' to toggle video recording on/off")
     
     # Initialize variables
     paused = False
     frame_count = 0
     detection_count = 0
+    recorded_frames = 0
     start_time = time.time()
     
     while True:
@@ -625,29 +676,49 @@ def visualize_video_with_mediapipe(video_path, window_name="MediaPipe Eye Detect
                     current_frame = draw_eye_landmarks_on_frame(current_frame, eye_landmark)
                     detection_count += 1
                     
-                    # Add detection status
-                    cv2.putText(current_frame, "DETECTED", (10, 30), 
-                              cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-                else:
-                    cv2.putText(current_frame, "NO DETECTION", (10, 30), 
-                              cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+                #     # Add detection status
+                #     cv2.putText(current_frame, "DETECTED", (10, 30), 
+                #               cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+                # else:
+                #     cv2.putText(current_frame, "NO DETECTION", (10, 30), 
+                #               cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
                     
             except Exception as e:
                 cv2.putText(current_frame, f"ERROR: {str(e)[:50]}", (10, 30), 
                           cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
             
-            # Add frame info
-            cv2.putText(current_frame, f"Frame: {frame_count}/{total_frames}", (10, frame_height - 60), 
-                       cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-            cv2.putText(current_frame, f"Detections: {detection_count}", (10, frame_height - 30), 
-                       cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+            # # Add frame info
+            # cv2.putText(current_frame, f"Frame: {frame_count}/{total_frames}", (10, frame_height - 90), 
+            #            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+            # cv2.putText(current_frame, f"Detections: {detection_count}", (10, frame_height - 60), 
+            #            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+            
+            # # Add recording status
+            # if recording and video_writer:
+            #     cv2.putText(current_frame, f"REC: {recorded_frames}", (10, frame_height - 30), 
+            #                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+            #     cv2.circle(current_frame, (frame_width - 30, 30), 10, (0, 0, 255), -1)  # Red recording dot
+            # else:
+            #     cv2.putText(current_frame, "NOT RECORDING", (10, frame_height - 30), 
+            #                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (128, 128, 128), 2)
             
             # Add FPS counter
             if show_fps and frame_count > 0:
                 elapsed_time = time.time() - start_time
-                current_fps = frame_count / elapsed_time
-                cv2.putText(current_frame, f"FPS: {current_fps:.1f}", (frame_width - 150, 30), 
-                           cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                progress = (frame_count / total_frames) * 100 if total_frames > 0 else 0
+                processing_fps = frame_count / elapsed_time if elapsed_time > 0 else 0
+
+                # Add processing info to frame
+                cv2.putText(current_frame, f'Frame: {frame_count}/{total_frames} ({progress:.1f}%)', 
+                        (10, frame_height - 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                cv2.putText(current_frame, f'Avg FPS: {processing_fps:.2f}', 
+                        (10, frame_height - 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                
+            
+            # Write frame to video file if recording
+            if recording and video_writer:
+                video_writer.write(current_frame)
+                recorded_frames += 1
         
         # Display frame
         cv2.imshow(window_name, current_frame)
@@ -670,12 +741,41 @@ def visualize_video_with_mediapipe(video_path, window_name="MediaPipe Eye Detect
             cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
             frame_count = 0
             detection_count = 0
+            recorded_frames = 0
             start_time = time.time()
             paused = False
             print("Video reset to beginning")
+        elif key == ord('v'):
+            # Toggle video recording
+            if video_writer is None:
+                # Initialize video writer
+                if output_path is None:
+                    base_name = os.path.splitext(os.path.basename(video_path))[0]
+                    output_path = f"{base_name}_annotated_{int(time.time())}.mp4"
+                
+                fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                video_writer = cv2.VideoWriter(output_path, fourcc, fps, (frame_width, frame_height))
+                
+                if video_writer.isOpened():
+                    recording = True
+                    recorded_frames = 0
+                    print(f"Recording started: {output_path}")
+                else:
+                    print("Failed to initialize video writer")
+                    video_writer = None
+            else:
+                # Toggle recording state
+                recording = not recording
+                if recording:
+                    print("Recording resumed")
+                else:
+                    print("Recording paused")
     
     # Cleanup
     cap.release()
+    if video_writer:
+        video_writer.release()
+        print(f"Video saved: {output_path} ({recorded_frames} frames)")
     cv2.destroyAllWindows()
     
     # Print final statistics
@@ -685,4 +785,33 @@ def visualize_video_with_mediapipe(video_path, window_name="MediaPipe Eye Detect
     print(f"Successful detections: {detection_count}")
     print(f"Detection rate: {detection_count/frame_count*100:.2f}%")
     print(f"Average FPS: {frame_count/elapsed_time:.2f}")
+    if recorded_frames > 0:
+        print(f"Frames recorded: {recorded_frames}")
 
+
+# Example usage functions
+def save_annotated_video(input_video_path, output_video_path=None):
+    """Convenience function to process and save annotated video without display
+    
+    Args:
+        input_video_path (str): Path to input video
+        output_video_path (str): Path for output video (optional)
+    """
+    visualize_video_with_mediapipe(
+        video_path=input_video_path,
+        save_output=True,
+        output_path=output_video_path,
+        show_fps=False
+    )
+
+def preview_with_save_option(input_video_path):
+    """Preview video with option to save during playback
+    
+    Args:
+        input_video_path (str): Path to input video
+    """
+    visualize_video_with_mediapipe(
+        video_path=input_video_path,
+        save_output=False,  # Can be toggled during playback with 'v'
+        show_fps=True
+    )

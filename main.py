@@ -94,16 +94,17 @@ def main():
 
             elif args.model == "dual":
                 detector =  DualYOLOEyeDetector(YOLO_FACE_PT, YOLO_EYE_PT)
-                detector.process_video(input_video_path=INPUT_VIDEO,output_video_path=None,show_preview=False,save_txt=True,txt_output_dir=models_test_labels_path["dual"]["labels_video"])
-                filter.process_all_txts(models_test_labels_path["dual"]["labels_video"])
+                detector.process_video(input_video_path=INPUT_VIDEO,output_video_path=None,show_preview=False,save_txt=False,txt_output_dir=models_test_labels_path["dual"]["labels_video"])
+                #filter.process_all_txts(models_test_labels_path["dual"]["labels_video"])
             else:
-                stats = utilities.automatic_video_labelling(
-                    video_path=INPUT_VIDEO,
-                    output_labels_path="/home/bruno/Desktop/mediapipe-eyetracker/results/MEDIAPIPE",
-                    square_bbox=False,
-                    save_frames=False,  # Set to True if you want to save frame images
-                    frames_output_path=None
-                )
+                # stats = utilities.automatic_video_labelling(
+                #     video_path=INPUT_VIDEO,
+                #     output_labels_path="/home/bruno/Desktop/mediapipe-eyetracker/results/MEDIAPIPE",
+                #     square_bbox=False,
+                #     save_frames=False,  # Set to True if you want to save frame images
+                #     frames_output_path=None
+                # )
+                utilities.visualize_video_with_mediapipe(INPUT_VIDEO,save_output=True)
                 
 
     elif args.mode == "compare":

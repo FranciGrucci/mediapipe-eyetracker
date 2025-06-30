@@ -79,15 +79,15 @@ class EyeDlib():
                 cx, cy, r = circle
                 # Draw iris circle (green)
                 cv2.circle(frame, (cx + x_min, cy + y_min), r, (0, 255, 0), 1)
-                cv2.circle(frame, (cx + x_min, cy + y_min), r//2, (255, 0, 0), 1)
+                cv2.circle(frame, (cx + x_min, cy + y_min), r//2, (0, 0, 255), 1)
                 # Draw iris center
-                cv2.circle(frame, (cx + x_min, cy + y_min), 1, (0, 0, 255), -1)
+                cv2.circle(frame, (cx + x_min, cy + y_min), 1, (0, 255, 255), -1)
 
-                # Add text label
-                cv2.putText(frame, 'Iris', (cx + x_min - 10, cy + y_min - r - 10),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 0), 1)
-                cv2.putText(frame, 'Pupil', (cx + x_min - 10, cy + y_min - r//2 - 10),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 0), 1)
+                # # Add text label
+                # cv2.putText(frame, 'Iris', (cx + x_min - 10, cy + y_min - r - 10),
+                #             cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 0), 1)
+                # cv2.putText(frame, 'Pupil', (cx + x_min - 10, cy + y_min - r//2 - 10),
+                #             cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 0), 1)
                 
 
     def detect_iris(self, x_min, y_min, x_max, y_max, gray, frame):
@@ -479,9 +479,9 @@ class EyeDlib():
                         self.draw_iris_and_pupil(lx1, ly1, lx2, ly2, frame, left_iris)
                         self.draw_iris_and_pupil(rx1, ry1, rx2, ry2, frame, right_iris)
                         
-                        # Optional: Draw eye bounding boxes
-                        cv2.rectangle(frame, (lx1, ly1), (lx2, ly2), (255, 0, 0), 1)
-                        cv2.rectangle(frame, (rx1, ry1), (rx2, ry2), (255, 0, 0), 1)
+                        # # Optional: Draw eye bounding boxes
+                        # cv2.rectangle(frame, (lx1, ly1), (lx2, ly2), (255, 0, 0), 1)
+                        # cv2.rectangle(frame, (rx1, ry1), (rx2, ry2), (255, 0, 0), 1)
                         
                         # Save labels if requested
                         if save_labels and labels_dir:
@@ -524,10 +524,13 @@ class EyeDlib():
                         print(f"Error processing frame {frame_count}: {e}")
                 
                 # Add frame counter and FPS to the image
-                cv2.putText(frame, f"Frame: {frame_count}/{total_frames}", 
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
-                cv2.putText(frame, f"FPS: {current_fps:.1f}", 
-                        (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                # Add processing info to frame
+                progress = (frame_count / total_frames) * 100 if total_frames > 0 else 0
+
+                cv2.putText(frame, f'Frame: {frame_count}/{total_frames} ({progress:.1f}%)', 
+                        (10, height - 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                cv2.putText(frame, f'Avg FPS: {current_fps:.2f}', 
+                        (10, height - 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
                 
                 # Show preview if requested
                 if show_preview:

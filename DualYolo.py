@@ -140,30 +140,62 @@ class DualYOLOEyeDetector:
         """
         annotated_frame = frame.copy()
         
-        # Draw face bounding boxes
+        # Draw face bounding boxes (keeping rectangles for faces)
         for face in faces:
             x1, y1, x2, y2, conf = face
             cv2.rectangle(annotated_frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
             cv2.putText(annotated_frame, f'Face: {conf:.2f}', 
-                       (x1, y1-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+                    (x1, y1-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
         
-        # Draw eye detections
+        # Group eyes by proximity to compute eye centers
+        eye_centers = {}  # Will store iris and pupil centers for each eye
+        
+        # Draw eye detections as circles
         for eye in all_eyes:
             x1, y1, x2, y2 = eye['bbox']
             conf = eye['confidence']
             class_name = eye['class_name']
             
+            # Calculate center and radius for circle
+            center_x = int((x1 + x2) / 2)
+            center_y = int((y1 + y2) / 2)
+            radius = int(max((x2 - x1), (y2 - y1)) / 2)
+            
             # Different colors for different eye parts
             if 'iris' in class_name.lower():
-                color = (255, 0, 0)  # Blue for iris
+                color = (0, 255, 0)  # Blue for iris
+                eye_key = f"eye_{center_x//50}_{center_y//50}"  # Rough grouping by location
+                if eye_key not in eye_centers:
+                    eye_centers[eye_key] = {}
+                eye_centers[eye_key]['iris'] = (center_x, center_y)
             elif 'pupil' in class_name.lower():
                 color = (0, 0, 255)  # Red for pupil
+                eye_key = f"eye_{center_x//50}_{center_y//50}"  # Rough grouping by location
+                if eye_key not in eye_centers:
+                    eye_centers[eye_key] = {}
+                eye_centers[eye_key]['pupil'] = (center_x, center_y)
             else:
                 color = (255, 255, 0)  # Cyan for other eye parts
             
-            cv2.rectangle(annotated_frame, (x1, y1), (x2, y2), color, 2)
-            cv2.putText(annotated_frame, f'{class_name}: {conf:.2f}', 
-                       (x1, y1-10), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1)
+            # Draw circle instead of rectangle
+            cv2.circle(annotated_frame, (center_x, center_y), radius, color, 1)
+            # cv2.putText(annotated_frame, f'{class_name}: {conf:.2f}', 
+            #         (center_x - 30, center_y - radius - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.4, color, 1)
+        
+        # Draw eye centers in yellow
+        for eye_key, centers in eye_centers.items():
+            if 'iris' in centers and 'pupil' in centers:
+                # Compute average center between iris and pupil
+                iris_center = centers['iris']
+                pupil_center = centers['pupil']
+                
+                eye_center_x = int((iris_center[0] + pupil_center[0]) / 2)
+                eye_center_y = int((iris_center[1] + pupil_center[1]) / 2)
+                
+                # Draw eye center as yellow circle
+                cv2.circle(annotated_frame, (eye_center_x, eye_center_y), 1, (0, 255, 255), -1)  # Yellow filled circle
+                # cv2.putText(annotated_frame, 'Eye Center', 
+                #         (eye_center_x - 25, eye_center_y - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 255), 1)
         
         return annotated_frame
     
