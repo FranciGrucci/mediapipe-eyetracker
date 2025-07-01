@@ -125,8 +125,8 @@ def main():
                 comparator.evaluate_video(INPUT_VIDEO)
             elif args.model == "dlib":
                 comparator = Comparator(
-                    models_test_labels_path["mediapipe"]["labels"], models_test_labels_path["dlib"]["labels"])
-                comparator.evaluate()
+                    models_test_labels_path["mediapipe"]["labels_video"], models_test_labels_path["dlib"]["labels_video"],None)
+                comparator.evaluate_video(INPUT_VIDEO)
             
 
 

@@ -1,0 +1,10 @@
+Processed 211 frames out of 706 total frames
+
+LEFT IRIS [     253.33      56.454]
+
+LEFT PUPIL [     243.54      49.186]
+
+RIGHT IRIS [      458.2      143.12]
+
+RIGHT PUPIL [     461.22      134.09]
+Left iris misses 43 Left pupil misses 43 Right iris misses 13 Right pupil misses 13
