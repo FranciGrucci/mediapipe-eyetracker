@@ -196,6 +196,24 @@ class DualYOLOEyeDetector:
                 cv2.circle(annotated_frame, (eye_center_x, eye_center_y), 1, (0, 255, 255), -1)  # Yellow filled circle
                 # cv2.putText(annotated_frame, 'Eye Center', 
                 #         (eye_center_x - 25, eye_center_y - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 255), 1)
+            elif 'iris' in centers and 'pupil' not in centers: 
+                # Compute average center between iris and pupil
+                iris_center = centers['iris']
+                
+                eye_center_x = int(iris_center[0]) 
+                eye_center_y = int(iris_center[1]) 
+                cv2.circle(annotated_frame, (eye_center_x, eye_center_y), 1, (0, 255, 255), -1)  # Yellow filled circle
+            elif 'iris' not in centers and 'pupil' in centers:
+                # Compute average center between iris and pupil
+                pupil_center = centers['pupil']
+                
+                eye_center_x = int(pupil_center[0])
+                eye_center_y = int(pupil_center[1])
+                
+            # Draw eye center as yellow circle
+                cv2.circle(annotated_frame, (eye_center_x, eye_center_y), 1, (0, 255, 255), -1)  # Yellow filled circle
+            # cv2.putText(annotated_frame, 'Eye Center', 
+            #         (eye_center_x - 25, eye_center_y - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.3, (0, 255, 255), 1)
         
         return annotated_frame
     
@@ -548,10 +566,10 @@ class DualYOLOEyeDetector:
             original_class_id = eye['class_id']
             
             # Convert eye bbox to absolute pixel coordinates (not normalized)
-            eye_center_x = (x1 + x2) / 2
-            eye_center_y = (y1 + y2) / 2
-            eye_width = x2 - x1
-            eye_height = y2 - y1
+            eye_center_x = (x1 + x2) / 2 / frame_width
+            eye_center_y = (y1 + y2) / 2 / frame_height
+            eye_width = (x2 - x1) / frame_width
+            eye_height = (y2 - y1) / frame_height
             
             # Use original class_id directly (0: left iris, 1: left pupil, 2: right iris, 3: right pupil)
             predictions.append(f"{original_class_id} {eye_center_x:.2f} {eye_center_y:.2f} {eye_width:.2f} {eye_height:.2f} {conf:.6f}")
