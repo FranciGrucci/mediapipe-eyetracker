@@ -368,8 +368,8 @@ class EyeMediaPipe:
         frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
-        if fps <= 0:
-            print("Warning: Invalid FPS detected. Defaulting to 30 FPS.")
+        if not fps or fps <= 0:
+            print("Warning: Invalid FPS detected, defaulting to 30 FPS")
             fps = 30.0
 
         print(f"Processing video: {input_video_path}")

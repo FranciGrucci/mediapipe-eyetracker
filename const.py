@@ -17,7 +17,7 @@ YOLO_CHECKPOINT = "yolov9s.pt"
 YOLO_FACE_PT = os.path.join(PATH,"models","dual_weights","face.pt")
 YOLO_EYE_PT = os.path.join(PATH,"models","dual_weights","eye.pt")
 
-FILTER_INPUT_DIR = "/home/bruno/Desktop/mediapipe-eyetracker/runs/detect/val3/labels"
+FILTER_INPUT_DIR = ""
 INPUT_VIDEO = os.path.join(PATH,"demo.mp4")
 models_test_labels_path = {
     "mediapipe":
