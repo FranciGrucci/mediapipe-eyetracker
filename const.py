@@ -22,9 +22,8 @@ INPUT_VIDEO = os.path.join(PATH,"demo.mp4")
 models_test_labels_path = {
     "mediapipe":
         {
-            # uncropped test set
-            "labels": os.path.join(PATH, "annotate", "labels", "test"),
-            "images": os.path.join(PATH, "annotate", "images", "test"),
+            "labels": os.path.join(PATH, "Dataset", "labels", "test"),
+            "images": os.path.join(PATH, "Dataset", "images", "test"),
             "labels_video": os.path.join(PATH, "results", "MEDIAPIPE", "labels_video")
         },
         "dlib":

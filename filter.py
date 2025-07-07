@@ -1,12 +1,10 @@
 import tqdm
 import os
+import time
 
 def parse_predictions(file_path):
     """
     Parse YOLO-format prediction data from a given text file.
-
-    Each line in the file is expected to contain the following space-separated fields:
-    class_id x_center y_center width height confidence
 
     Args:
         file_path (str): Path to the .txt file containing detection predictions.
@@ -20,7 +18,7 @@ def parse_predictions(file_path):
     detections = []
     for line in lines:
         parts = line.strip().split()
-        cls = int(parts[0])
+        cls = int(parts[0]) # ID
         conf = float(parts[5])
         bbox = list(map(float, parts[1:5]))  # [x_center, y_center, width, height]
         detections.append((cls, conf, bbox))
@@ -51,7 +49,7 @@ def best_per_class(detections):
             result[cls] = (conf, bbox)
 
     final_results = []
-    for cls in range(4):  # Expected class IDs: 0 to 3
+    for cls in range(4):  # class IDs: 0 to 3
         if cls in result:
             conf, bbox = result[cls]
             if conf > 0.25:
@@ -89,7 +87,7 @@ def process_all_txts(input_dir):
             print(f"Overwritten: {filename}")
 
 
-# --- Configuration and Execution ---
+# --- Configuration and Execution --- #
 
 # Set the path to the directory containing YOLO val output .txt files.
 # Example usage:

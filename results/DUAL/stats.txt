@@ -1,10 +1,9 @@
-MSE:
 
- LEFT IRIS [      28328       29567]
+ LEFT IRIS [     2.8648      1.8616]
 
- LEFT PUPIL [      27935       29085]
+ LEFT PUPIL [     2.7633      1.7759]
 
- RIGHT IRIS [      24378       29957]
+ RIGHT IRIS [     2.7147      1.9576]
 
- RIGHT PUPIL [      24653       29453]
-Left iris misses 415 Left pupil misses 1694 Right IRIS misses 446 Right pupil misses 1854
+ RIGHT PUPIL [     2.6002      1.7857]
+Left iris misses 417 Left pupil misses 1697 Right IRIS misses 448 Right pupil misses 1857
