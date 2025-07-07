@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 import torch
+import os
 
 
 class DualYOLOEyeDetector:
@@ -248,7 +249,7 @@ class DualYOLOEyeDetector:
         return annotated_frame
 
     def view_from_webcam(self):
-        
+
         # Initialize webcam
         cap = cv2.VideoCapture(0)
 
@@ -364,13 +365,11 @@ class DualYOLOEyeDetector:
 
         # Generate output path if not provided
         if output_video_path is None:
-            import os
             base_name = os.path.splitext(os.path.basename(input_video_path))[0]
             output_video_path = f"{base_name}_annotated.mp4"
 
         # Generate txt output directory if save_txt is enabled
         if save_txt:
-            import os
             if txt_output_dir is None:
                 base_name = os.path.splitext(
                     os.path.basename(input_video_path))[0]
@@ -452,14 +451,6 @@ class DualYOLOEyeDetector:
                     if key == ord('q'):
                         print("Processing interrupted by user")
                         break
-                    elif key == ord('p'):  # Pause/unpause
-                        print("Paused. Press any key to continue...")
-                        pause_start = cv2.getTickCount()
-                        cv2.waitKey(0)
-                        pause_end = cv2.getTickCount()
-                        # Adjust start_time to account for pause duration
-                        pause_duration = pause_end - pause_start
-                        start_time += pause_duration
 
                 # Print progress every 100 frames or every 2 seconds, whichever comes first
                 if (frame_count % 100 == 0) or (time_since_last_progress >= 2.0):
@@ -529,7 +520,6 @@ class DualYOLOEyeDetector:
             frame_width: Frame width for normalization
             frame_height: Frame height for normalization
         """
-        import os
 
         # Create filename for this frame
         txt_filename = os.path.join(
