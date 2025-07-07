@@ -5,19 +5,19 @@ SQUARE_BBOX = True
 
 PATH = os.path.dirname(os.path.abspath(__file__))
 
-DATASET_PATH = os.path.join(PATH, "Dataset")
+DATASET_PATH = os.path.join(PATH, "Dataset_")
 IMAGES_PATH = os.path.join(PATH, "Dataset/images")
 LABEL_PATH = os.path.join(PATH, "Dataset/labels")
 
 DEST_PATH = os.path.join(PATH)
 
 MODEL_PATH = 'models/face_landmarker_v2_with_blendshapes.task'
-
+DLIB_MODEL_PATH = os.path.join(PATH,"models","shape_predictor_68_face_landmarks.dat")
 YOLO_CHECKPOINT = "yolov9s.pt"
 YOLO_FACE_PT = os.path.join(PATH,"models","dual_weights","face.pt")
 YOLO_EYE_PT = os.path.join(PATH,"models","dual_weights","eye.pt")
 
-FILTER_INPUT_DIR = ""
+FILTER_INPUT_DIR = "/home/bruno/Desktop/mediapipe-eyetracker/runs/detect/val3/labels"
 INPUT_VIDEO = os.path.join(PATH,"demo.mp4")
 models_test_labels_path = {
     "mediapipe":

@@ -9,10 +9,11 @@ class EyeDlib():
     """Class for irises and pupils detection with dlib
     """
 
-    def __init__(self):
+    def __init__(self,model_path):
+        self.model_path = model_path
         self.hog_face_detector = dlib.get_frontal_face_detector()
         self.dlib_facelandmark = dlib.shape_predictor(
-            "shape_predictor_68_face_landmarks.dat")
+            model_path)
 
         return
 
@@ -131,7 +132,7 @@ class EyeDlib():
 
         hog_face_detector = dlib.get_frontal_face_detector()
         dlib_facelandmark = dlib.shape_predictor(
-            "shape_predictor_68_face_landmarks.dat")
+            self.model_path)
 
         while True:
             ret, frame = cap.read()
@@ -182,7 +183,7 @@ class EyeDlib():
             cv2.imshow("Face Landmarks with Iris Detection", frame)
 
             key = cv2.waitKey(1) & 0xFF
-            if key == 27:  # ESC key
+            if key == ord('q'):
                 break
 
         cap.release()
@@ -606,7 +607,7 @@ class EyeDlib():
 
             # Calculate processing speed relative to real-time
             realtime_duration = frame_count / fps if fps > 0 else 0
-            speed_factor = realtime_duration / total_time if total_time > 0 else 0
+            #speed_factor = realtime_duration / total_time if total_time > 0 else 0
 
             print(f"\nProcessing completed!")
             print(f"Total frames processed: {frame_count}")
@@ -616,7 +617,7 @@ class EyeDlib():
             print(
                 f"Processed {frame_count} frames in {total_time:.2f} seconds")
             print(f"Average processing FPS: {avg_fps:.2f}")
-            print(f"Processing speed: {speed_factor:.2f}x real-time")
+            #print(f"Processing speed: {speed_factor:.2f}x real-time")
 
             if output_video_path:
                 print(f"Annotated video saved to: {output_video_path}")

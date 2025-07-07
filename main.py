@@ -41,7 +41,7 @@ def main():
 
         if args.model == "dlib":
 
-            eye_dlib = EyeDlib()
+            eye_dlib = EyeDlib(DLIB_MODEL_PATH)
             eye_dlib.view_from_webcam()
 
         elif args.model == "dual":
@@ -57,7 +57,7 @@ def main():
         if not args.video:  # Only images
             if args.model == "dlib":
 
-                eye_dlib = EyeDlib()
+                eye_dlib = EyeDlib(DLIB_MODEL_PATH)
                 for image in tqdm(os.listdir(models_test_labels_path["mediapipe"]["images"])):
                     eye_dlib.predict(models_test_labels_path["mediapipe"]["images"] + "/" + image,
                                      os.path.join(models_test_labels_path["dlib"]["labels"], image.split(".")[0]+".txt"))
@@ -66,19 +66,19 @@ def main():
                 model.val(data=DATASET_PATH + "/data.yaml",
                           split="test", save_txt=True, save_conf=True)
 
-                filter.process_all_txts(FILTER_INPUT_DIR)  # TODO: understand
+                #filter.process_all_txts(FILTER_INPUT_DIR)  # Rerun commenting the previous line and uncommenting this to finalize autolabelling (refer to README)
 
             else:  # Mediapipe
                 utilities.automatic_labelling(DATASET_PATH, SQUARE_BBOX)
         else:
             if args.model == "dlib":
-                eye_dlib = EyeDlib()
+                eye_dlib = EyeDlib(DLIB_MODEL_PATH)
                 eye_dlib.process_video(INPUT_VIDEO, "output_video.mp4", save_labels=False,
-                                       labels_dir=models_test_labels_path["dlib"]["labels_video"])
+                                       labels_dir=models_test_labels_path["dlib"]["labels_video"],show_preview=False)
 
             elif args.model == "dual":
                 detector = DualYOLOEyeDetector(YOLO_FACE_PT, YOLO_EYE_PT)
-                detector.process_video(input_video_path=INPUT_VIDEO, output_video_path=None, show_preview=True,
+                detector.process_video(input_video_path=INPUT_VIDEO, output_video_path=None, show_preview=False,
                                        save_txt=False, txt_output_dir=models_test_labels_path["dual"]["labels_video"])
                 filter.process_all_txts(
                     models_test_labels_path["dual"]["labels_video"])
@@ -87,7 +87,7 @@ def main():
                 stats = mediapipe.process_video(
                     input_video_path=INPUT_VIDEO,
                     txt_output_dir="/home/bruno/Desktop/mediapipe-eyetracker/results/MEDIAPIPE",
-                    show_preview=True,save_txt=False,
+                    show_preview=False,save_txt=False,
                 )
                 
     elif args.mode == "compare":

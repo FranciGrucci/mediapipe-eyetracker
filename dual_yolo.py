@@ -298,9 +298,9 @@ class DualYOLOEyeDetector:
                     fps_timer = cv2.getTickCount()
                     fps_counter = 0
 
-                # Always display FPS on screen
-                cv2.putText(processed_frame, f'FPS: {current_fps:.1f}',
-                            (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+                # # Always display FPS on screen
+                # cv2.putText(processed_frame, f'FPS: {current_fps:.1f}',
+                #             (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
 
                 # Display the frame
                 cv2.imshow('Dual YOLO: Face and Eye Detection',
@@ -491,13 +491,13 @@ class DualYOLOEyeDetector:
 
             # Calculate processing speed relative to real-time
             realtime_duration = frame_count / fps if fps > 0 else 0
-            speed_factor = realtime_duration / total_time if total_time > 0 else 0
+            #speed_factor = realtime_duration / total_time if total_time > 0 else 0
 
             print(f"\nProcessing completed!")
             print(
                 f"Processed {frame_count} frames in {total_time:.2f} seconds")
             print(f"Average processing FPS: {avg_fps:.2f}")
-            print(f"Processing speed: {speed_factor:.2f}x real-time")
+            #print(f"Processing speed: {speed_factor:.2f}x real-time")
             print(f"Output saved to: {output_video_path}")
             if save_txt:
                 print(f"Text predictions saved to: {txt_output_dir}")

@@ -381,12 +381,12 @@ class Comparator():
 
                 pred_center = self.bbox_to_center(pred_boxes_pixel)
                 gt_center = self.bbox_to_center(gt_boxes_pixel)
-                print(pred_center)
-                print(gt_center)
+                #print(pred_center)
+                #print(gt_center)
                 # print(pred_boxes_pixel)
                 # print(gt_boxes_pixel)
                 # print(gt_boxes_norm)
-                print("_____________________")
+                #print("_____________________")
 
                 # time.sleep(1)
 
