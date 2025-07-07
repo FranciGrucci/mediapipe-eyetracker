@@ -424,29 +424,30 @@ class EyeMediaPipe:
                         annotated_frame = self.draw_eye_landmarks_on_frame(
                             frame, eye_landmark)
 
+                        
+
+                        
+                        # Overlay progress and FPS on frame
+                        current_time = cv2.getTickCount()
+                        elapsed_time = (
+                            current_time - start_time) / cv2.getTickFrequency()
+                        avg_fps = frame_count / elapsed_time if elapsed_time > 0 else 0
+                        percent_complete = (
+                            frame_count / total_frames) * 100 if total_frames > 0 else 0
+
+                        cv2.putText(annotated_frame, f"Frame: {frame_count}/{total_frames} ({percent_complete:.1f}%)",
+                                    (10, frame_height - 50), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                        cv2.putText(annotated_frame, f"Avg FPS: {avg_fps:.2f}",
+                                    (10, frame_height - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
                         if save_output and video_writer:
                             video_writer.write(annotated_frame)
-
                         if show_preview:
-                            # Overlay progress and FPS on frame
-                            current_time = cv2.getTickCount()
-                            elapsed_time = (
-                                current_time - start_time) / cv2.getTickFrequency()
-                            avg_fps = frame_count / elapsed_time if elapsed_time > 0 else 0
-                            percent_complete = (
-                                frame_count / total_frames) * 100 if total_frames > 0 else 0
-
-                            cv2.putText(annotated_frame, f"Frame: {frame_count}/{total_frames} ({percent_complete:.1f}%)",
-                                        (10, frame_height - 50), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-                            cv2.putText(annotated_frame, f"Avg FPS: {avg_fps:.2f}",
-                                        (10, frame_height - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-
                             cv2.imshow('Video Processing Preview', annotated_frame)
                             key = cv2.waitKey(1) & 0xFF
                             if key == ord('q'):
                                 print("Preview interrupted by user.")
                                 break
-
+                                        
                         successful_detections += 1
                     else:
                         failed_detections += 1
