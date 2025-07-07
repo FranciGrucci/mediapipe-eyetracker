@@ -15,7 +15,10 @@ from tqdm import tqdm
 from eye_dlib import EyeDlib
 from comparator import Comparator
 import os
+import time
 import filter
+import cv2
+import mediapipe as mp
 
 def main():
     parser = argparse.ArgumentParser(description="Training main")
@@ -34,31 +37,34 @@ def main():
     args = parser.parse_args()
     
     if args.mode == 'visualize':
-        if args.sample_id and args.set:
+        # if args.sample_id and args.set:
 
-            base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
-            options = vision.FaceLandmarkerOptions(base_options=base_options,
-                                                   output_face_blendshapes=True,
-                                                   output_facial_transformation_matrixes=True,
-                                                   num_faces=1)
-            detector = vision.FaceLandmarker.create_from_options(options)
+        #     base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+        #     options = vision.FaceLandmarkerOptions(base_options=base_options,
+        #                                            output_face_blendshapes=True,
+        #                                            output_facial_transformation_matrixes=True,
+        #                                            num_faces=1)
+        #     detector = vision.FaceLandmarker.create_from_options(options)
 
-            # Load the input image.
-            images_path = os.path.join(DATASET_PATH, "images")
-            image_path = os.path.join(
-                images_path, args.set, args.sample_id + ".jpg")
+        #     # Load the input image.
+        #     images_path = os.path.join(DATASET_PATH, "images")
+        #     image_path = os.path.join(
+        #         images_path, args.set, args.sample_id + ".jpg")
 
-            dest_path = os.path.join(DEST_PATH, args.sample_id + ".txt")
+        #     dest_path = os.path.join(DEST_PATH, args.sample_id + ".txt")
 
-            utilities.create_sample(images_path, dest_path,
-                                    args.set, args.sample_id+".jpg", detector, SQUARE_BBOX)
+        #     utilities.create_sample(images_path, dest_path,
+        #                             args.set, args.sample_id+".jpg", detector, SQUARE_BBOX)
 
-            image = draw_iris_pupils_bounding_boxes(image_path,
-                                                    dest_path)
+        #     image = draw_iris_pupils_bounding_boxes(image_path,
+        #                                             dest_path)
 
-            utilities.show_image(image, "YOLO", True)
+        #     utilities.show_image(image, "YOLO", True)
 
-        elif args.model == "dlib":
+
+        
+            
+        if args.model == "dlib":
 
             eye_dlib = EyeDlib()
             eye_dlib.view_from_webcam()
@@ -67,7 +73,11 @@ def main():
 
             dual = DualYOLOEyeDetector(YOLO_FACE_PT, YOLO_EYE_PT)
             dual.view_from_webcam()
+        else:
+           
 
+           utilities.visualize_webcam_with_mediapipe()
+    
     elif args.mode == "auto_label":
         if not args.video: #Only images
             if args.model == "dlib":

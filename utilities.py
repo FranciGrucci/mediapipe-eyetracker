@@ -1174,3 +1174,159 @@ def preview_with_save_option(input_video_path):
         save_output=False,  # Can be toggled during playback with 'v'
         show_fps=True
     )
+
+
+def visualize_webcam_with_mediapipe(window_name="MediaPipe Eye Detection", show_fps=True, save_output=False, output_path=None):
+    """
+    Visualize live webcam with MediaPipe eye detection and labeling.
+
+    Controls:
+        - Press 'q' to quit
+        - Press 'p' to pause/unpause
+        - Press 's' to save current frame
+        - Press 'v' to toggle video recording on/off
+    """
+    import cv2
+    import mediapipe as mp
+    from mediapipe.tasks import python
+    from mediapipe.tasks.python import vision
+    import time
+    import os
+    from const import MODEL_PATH, PUPIL_SCALE_FACTOR
+
+    # Initialize MediaPipe detector
+    base_options = python.BaseOptions(model_asset_path=MODEL_PATH)
+    options = vision.FaceLandmarkerOptions(
+        base_options=base_options,
+        output_face_blendshapes=True,
+        output_facial_transformation_matrixes=True,
+        num_faces=1
+    )
+    detector = vision.FaceLandmarker.create_from_options(options)
+
+    # Open webcam (use 0 for default camera)
+    cap = cv2.VideoCapture(0)
+    if not cap.isOpened():
+        raise RuntimeError("Could not open webcam.")
+
+    frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+
+    print(f"Webcam resolution: {frame_width}x{frame_height}, FPS: {fps:.2f}")
+
+    # Video writer setup
+    video_writer = None
+    recording = save_output
+    recorded_frames = 0
+
+    if save_output:
+        if output_path is None:
+            timestamp = int(time.time())
+            output_path = f"webcam_annotated_{timestamp}.mp4"
+
+        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        video_writer = cv2.VideoWriter(output_path, fourcc, fps, (frame_width, frame_height))
+
+        if not video_writer.isOpened():
+            print(f"Failed to open video writer: {output_path}")
+            recording = False
+        else:
+            print(f"Recording started. Saving to {output_path}")
+
+    paused = False
+    frame_count = 0
+    detection_count = 0
+    detection_times = []
+
+    # FPS monitoring
+    start_time = cv2.getTickCount()
+    fps_counter = 0
+    fps_timer = cv2.getTickCount()
+    instantaneous_fps = 0.0
+
+    while True:
+        if not paused:
+            ret, frame = cap.read()
+            if not ret:
+                print("Webcam read failed.")
+                break
+
+            frame_count += 1
+            current_frame = frame.copy()
+
+            rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+
+            # Detection timing
+            detection_start = cv2.getTickCount()
+            try:
+                detection_result = detector.detect(mp_image)
+                eye_landmark = get_eye_landmarks(rgb_frame, detection_result, PUPIL_SCALE_FACTOR)
+                if eye_landmark:
+                    current_frame = draw_eye_landmarks_on_frame(current_frame, eye_landmark)
+                    detection_count += 1
+            except Exception as e:
+                cv2.putText(current_frame, f"ERROR: {str(e)[:50]}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+
+            detection_end = cv2.getTickCount()
+            detection_time = (detection_end - detection_start) / cv2.getTickFrequency()
+            detection_times.append(detection_time)
+            if len(detection_times) > 100:
+                detection_times.pop(0)
+
+            # Calculate FPS
+            elapsed_time = (cv2.getTickCount() - start_time) / cv2.getTickFrequency()
+            avg_fps = frame_count / elapsed_time if elapsed_time > 0 else 0
+
+            fps_counter += 1
+            if fps_counter >= 30:
+                now = cv2.getTickCount()
+                dt = (now - fps_timer) / cv2.getTickFrequency()
+                instantaneous_fps = 30 / dt if dt > 0 else 0
+                fps_timer = now
+                fps_counter = 0
+
+            # Overlay performance metrics
+            if show_fps:
+                cv2.putText(current_frame, f"Avg FPS: {avg_fps:.2f}", (10, frame_height - 90), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                cv2.putText(current_frame, f"Inst FPS: {instantaneous_fps:.2f}", (10, frame_height - 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                cv2.putText(current_frame, f"Detect Time: {sum(detection_times)/len(detection_times)*1000:.1f}ms", (10, frame_height - 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+
+            if recording and video_writer:
+                video_writer.write(current_frame)
+                recorded_frames += 1
+                cv2.circle(current_frame, (frame_width - 30, 30), 8, (0, 0, 255), -1)
+                cv2.putText(current_frame, f"REC", (frame_width - 90, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+
+        # Show frame
+        cv2.imshow(window_name, current_frame)
+
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord('q'):
+            break
+        elif key == ord('p'):
+            paused = not paused
+            print("Paused" if paused else "Resumed")
+        elif key == ord('s'):
+            filename = f"webcam_frame_{frame_count:06d}.jpg"
+            cv2.imwrite(filename, current_frame)
+            print(f"Frame saved: {filename}")
+        elif key == ord('v'):
+            if video_writer is None:
+                timestamp = int(time.time())
+                output_path = f"webcam_recording_{timestamp}.mp4"
+                video_writer = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), fps, (frame_width, frame_height))
+                if video_writer.isOpened():
+                    recording = True
+                    print(f"Recording started: {output_path}")
+            else:
+                recording = not recording
+                print("Recording resumed" if recording else "Recording paused")
+
+    # Cleanup
+    cap.release()
+    if video_writer:
+        video_writer.release()
+        print(f"Video saved: {output_path} ({recorded_frames} frames)")
+    cv2.destroyAllWindows()
